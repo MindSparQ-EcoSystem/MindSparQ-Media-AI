@@ -145,7 +145,7 @@ suppression du morceau    </string>
     <string name="audios_scr_greater_than_10_mins">Plus de 10 minutes</string>
     <!--===========================  Permission Screen ==========================================-->
     <string name="permission_screen_title">Autorisation de stockage</string>
-    <string name="permission_screen_desc">Pour profiter pleinement de <b><i>Audiofy</i></b>, nous devons accéder aux fichiers de votre appareil. Cela nous permet :
+    <string name="permission_screen_desc">Pour profiter pleinement de <b><i>MindSparQ Media AI</i></b>, nous devons accéder aux fichiers de votre appareil. Cela nous permet :
         \n       • De lire vos fichiers multimédias en toute fluidité
         \n       • D\'optimiser la qualité de lecture
         \n       • De personnaliser les fonctionnalités de l\'application
@@ -178,7 +178,7 @@ suppression du morceau    </string>
     <string name="audio_fx_scr_abbr_db_suffix_d">%1$s dB</string>
     <string name="audio_fx_scr_abbr_hz_suffix_d">%1$s Hz</string>
     <!-- The names of presets supported by the equalizer class of android. 0th represents Custom.-->
-    <string name="title_codex">Extensions de codecs multimédias pour le lecteur multimédia Audiofy</string>
+    <string name="title_codex">Extensions de codecs multimédias pour le lecteur multimédia MindSparQ Media AI</string>
     <string name="msg_library_rate_us"><b>Évaluez notre application et aidez-nous à l\'améliorer</b>
         <!--Message Body-->
         <font color="grey">\nSi vous appréciez notre application, n\'hésitez pas à nous laisser une note de 5 étoiles
@@ -220,7 +220,7 @@ suppression du morceau    </string>
     <string name="message">Message</string>
     <string name="submit">Soumettre</string>
     <string name="feedback_msg_success"><b>Merci pour votre avis !</b>
-        <font color="grey">\nNous utilisons les commentaires comme les vôtres pour aider à résoudre les problèmes et améliorer Audiofy.</font>
+        <font color="grey">\nNous utilisons les commentaires comme les vôtres pour aider à résoudre les problèmes et améliorer MindSparQ Media AI.</font>
     </string>
     <string name="feedback_msg_failure">Une erreur s\'est produite ! Impossible d\'envoyer vos commentaires.</string>
     <string name="bug_report">Rapport de bug</string>
@@ -287,8 +287,8 @@ suppression du morceau    </string>
               la Corbeille au lieu de les supprimer définitivement.
           </font>
     </string>
-    <string name="pref_about_us_desc">Merci d\'utiliser <b>Audiofy</b>. Je suis un <b>développeur indépendant</b> qui adore créer des applications utiles et esthétiques. J\'ai besoin de votre <b><i>soutien</i></b> pour continuer à développer cette application et l\'améliorer. Vous pouvez me soutenir en <b>achetant</b> l\'application ou en lui donnant <b>5 étoiles</b> sur le store. Votre <b>avis</b> est également très précieux pour moi. N\'hésitez pas à me faire part de vos réflexions et suggestions. J\'apprécie votre aide et vos encouragements.    </string>
-    <string name="pref_get_to_know_us_subttile_s">"v%1\$s par <b><i>Zakir Sheikh</i></b>"</string>
+    <string name="pref_about_us_desc">Merci d\'utiliser <b>MindSparQ Media AI</b>. Je suis un <b>développeur indépendant</b> qui adore créer des applications utiles et esthétiques. J\'ai besoin de votre <b><i>soutien</i></b> pour continuer à développer cette application et l\'améliorer. Vous pouvez me soutenir en <b>achetant</b> l\'application ou en lui donnant <b>5 étoiles</b> sur le store. Votre <b>avis</b> est également très précieux pour moi. N\'hésitez pas à me faire part de vos réflexions et suggestions. J\'apprécie votre aide et vos encouragements.    </string>
+    <string name="pref_get_to_know_us_subttile_s">"v%1\$s par <b><i>Samay Budhathoki Chhetri (MindSparQ)</i></b>"</string>
     <string name="pref_font_scale"><b>Échelle de Police</b>
          <font color="grey" size="14">
             \nAjustez la taille de police pour faciliter la lecture du texte. Choisissez une échelle adaptée à vos 
@@ -314,7 +314,7 @@ suppression du morceau    </string>
     <string name="version">Version</string>
     <string name="version_info_s">Version : %1$s</string>
     <string name="join_the_beta">Rejoins la bêta</string>
-    <string name="update_audiofy">Mettre à jour Audiofy</string>
+    <string name="update_audiofy">Mettre à jour MindSparQ Media AI</string>
     <string name="share_app_label">Faites passer le mot</string>
     <string name="postfix_p_s">%1$sp</string>
     <string name="search_placeholder">Tapez ici pour chercher!!</string>
@@ -355,8 +355,8 @@ suppression du morceau    </string>
     <string name="personalize_scr_elevated_artwork">Œuvre de haut vol</string>
     <string name="personalize_scr_artwork_border">Bordure de l\'œuvre</string>
     <string name="permission_scr_data_usage_disclosure_title"><b>Divulgation de l\'utilisation des données\n</b><font color="grey" size="14">Confirmez votre choix</font></string>
-    <string name="permission_scr_data_usage_disclosure_msg"><b><i>Audiofy</i></b> collecte et accède à votre liste d\'applications installées afin d\'activer les fonctionnalités suivantes :
-        \n\n     1.  Lancer les applications pertinentes directement depuis <b>Audiofy</b>
+    <string name="permission_scr_data_usage_disclosure_msg"><b><i>MindSparQ Media AI</i></b> collecte et accède à votre liste d\'applications installées afin d\'activer les fonctionnalités suivantes :
+        \n\n     1.  Lancer les applications pertinentes directement depuis <b>MindSparQ Media AI</b>
         \n       2.  Fournir des publicités personnalisées en partageant les données d\'utilisation des applications avec des réseaux publicitaires de confiance
     \n\nCes données ne sont collectées qu\'après avoir obtenu votre consentement et sont utilisées uniquement aux fins décrites ci-dessus.
     </string>
@@ -376,14 +376,14 @@ suppression du morceau    </string>
     <string name="pref_enable_splash_anim_wait"><b>Présentation de l\'application</b> (Android 12+)\n<font color="grey" size="14"><b>Attendez (<i> Max 1500 ms</i>)</b> que l\'animation d\'accueil soit complètement terminée avant de continuer.</font></string>
     <string name="msg_promotion_new_app_s"><b>✨ Plus de Googol Apps !</b><font color="grey">\nDécouvrez <b>%s</b> de <b>Googol Apps</b>. Rapide, moderne et doté de fonctionnalités que vous allez adorer. </font></string>
     <string name="msg_promotion_one_player"><b>One Player - Bêta</b>
-        <font color="grey">\nNous sommes ravis de lancer <font color="red">One Player</font>, l\'évolution d\'<i>Audiofy</i>.
+        <font color="grey">\nNous sommes ravis de lancer <font color="red">One Player</font>, l\'évolution d\'<i>MindSparQ Media AI</i>.
             \n<b>Pourquoi ce changement ?</b>
-                \n• Le code d\'Audiofy est devenu trop lourd, ralentissant l\'arrivée de nouvelles fonctionnalités.
+                \n• Le code d\'MindSparQ Media AI est devenu trop lourd, ralentissant l\'arrivée de nouvelles fonctionnalités.
                 \n• L\'image de marque prêtait à confusion.
                 \n• <i>One Player</i> est plus léger, plus rapide et prêt pour l\'avenir.
             \n\n<b>Migration :</b> Conservez les deux applications pour le moment. Des codes promotionnels vous permettront de migrer sans perdre vos achats.
             \n<b>L\'avenir : </b>De nouvelles éditions comme <i>Plus</i> et <i>Premium</i>, jusqu\'à <b>30 fois plus économes en batterie</b>.
             \n\nMerci pour votre soutien — téléchargez-le dès maintenant et profitez de l\'aventure !
-            \n<i><b>— L\'équipe Audiofy</b></i>
+            \n<i><b>— L\'équipe MindSparQ Media AI</b></i>
         </font>    </string>
 </resources>

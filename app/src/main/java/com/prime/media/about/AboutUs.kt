@@ -209,14 +209,14 @@ private fun GetToKnowUs(
             text = textResource(id = R.string.app_name),
             style = AppTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.DancingScriptFontFamily
+            fontFamily = Registry.OutfitFontFamily
         )
     },
     leading = {
         Surface(
-            color = Color.Black,
+            color = Color(0xFF090C15),
             shape = Registry.mapKeyToShape(BuildConfig.IAP_ARTWORK_SHAPE_SQUIRCLE),
-            modifier = Modifier.size(50.dp),
+            modifier = Modifier.size(56.dp),
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground),

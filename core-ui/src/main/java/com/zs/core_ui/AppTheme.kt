@@ -484,13 +484,13 @@ fun dynamicAccentColor(context: Context, darkTheme: Boolean): Color {
 @Composable
 fun AppTheme(
     isLight: Boolean,
-    accent: Color = if (!isLight) Color.TrafficYellow else Color.SepiaBrown,
+    accent: Color = if (!isLight) Color(0xFF818CF8) else Color(0xFF4F46E5),
     fontFamily: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit
 ) {
     val background by animateColorAsState(
         targetValue = when {
-            !isLight -> Color(0xFF0E0E0F)
+            !isLight -> Color(0xFF090C15)
             else -> applyTonalElevation(accent, Color.White, 0.8.dp)
         },
         animationSpec = DefaultColorSpec, label = "background"

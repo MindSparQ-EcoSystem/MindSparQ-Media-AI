@@ -194,21 +194,21 @@ object Registry {
 
     // --- Common intents ---
     val FeedbackIntent = Intent(Intent.ACTION_SENDTO).apply {
-        data = Uri.parse("mailto:helpline.prime.zs@gmail.com")
-        putExtra(Intent.EXTRA_SUBJECT, "Feedback/Suggestion for Audiofy")
+        data = Uri.parse("mailto:roadofriot@gmail.com")
+        putExtra(Intent.EXTRA_SUBJECT, "Feedback/Suggestion for MindSparQ Media AI")
     }
     val PrivacyPolicyIntent = Intent(Intent.ACTION_VIEW).apply {
         data =
-            Uri.parse("https://docs.google.com/document/d/1AWStMw3oPY8H2dmdLgZu_kRFN-A8L6PDShVuY8BAhCw/edit?usp=sharing")
+            Uri.parse("https://github.com/roadofriot/MindSparQ-Media-AI/blob/main/PRIVACY_POLICY.md")
     }
     val GitHubIssuesPage = Intent(Intent.ACTION_VIEW).apply {
-        data = Uri.parse("https://github.com/iZakirSheikh/Audiofy/issues")
+        data = Uri.parse("https://github.com/roadofriot/MindSparQ-Media-AI/issues")
     }
     val TelegramIntent = Intent(Intent.ACTION_VIEW).apply {
-        data = Uri.parse("https://t.me/audiofy_support")
+        data = Uri.parse("https://github.com/roadofriot/MindSparQ-Media-AI")
     }
     val GithubIntent = Intent(Intent.ACTION_VIEW).apply {
-        data = Uri.parse("https://github.com/iZakirSheikh/Audiofy")
+        data = Uri.parse("https://github.com/roadofriot/MindSparQ-Media-AI")
     }
     val JoinBetaIntent = Intent(Intent.ACTION_VIEW).apply {
         data = Uri.parse("https://play.google.com/apps/testing/com.prime.player/join")
@@ -266,8 +266,8 @@ object Registry {
     private val ArtworkShapeSquircle = SquircleShape(0.7f)
 
     // --- Accent colors ---
-    val LightAccentColor = Color(0xFF904A42)
-    val DarkAccentColor = Color.OliveYellow
+    val LightAccentColor = Color(0xFF4F46E5) // Electric Indigo
+    val DarkAccentColor = Color(0xFF818CF8)  // Luminous Violet-Indigo
 
     /**
      * Maps a preference key to its corresponding artwork shape.
@@ -293,7 +293,7 @@ object Registry {
         }
 
     // --- Preference keys ---
-    private const val PREFIX = "Audiofy"
+    private const val PREFIX = "MindSparQ"
     val NIGHT_MODE = stringPreferenceKey(
             "${PREFIX}_night_mode",
             NightMode.YES,
@@ -350,7 +350,7 @@ object Registry {
     val GLANCE =
         stringPreferenceKey("${PREFIX}_glance", BuildConfig.IAP_PLATFORM_WIDGET_IPHONE)
     val KEY_LAUNCH_COUNTER =
-        intPreferenceKey("Audiofy_launch_counter")
+        intPreferenceKey("MindSparQ_launch_counter")
     val USE_ACCENT_IN_NAV_BAR = booleanPreferenceKey("use_accent_in_nav_bar", true)
 
     /** @see mapKeyToShape */
