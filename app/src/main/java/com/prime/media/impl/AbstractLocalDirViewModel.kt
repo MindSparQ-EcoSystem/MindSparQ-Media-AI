@@ -25,9 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import android.util.Log
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.Firebase
-import com.google.firebase.crashlytics.crashlytics
 import com.prime.media.R
 import com.prime.media.common.Filter
 import com.prime.media.common.Mapped
@@ -81,7 +80,7 @@ abstract class AbstractLocalDirViewModel<T>(
         // catch any exceptions.
         .catch {
             val report = report(it.message ?: getText(R.string.msg_unknown_error))
-            if (report == Toast.ACTION_PERFORMED) Firebase.crashlytics.recordException(it)
+            if (report == Toast.ACTION_PERFORMED) Log.e("AbstractLocalDir", "Error", it)
         }
         // make sure the flow is released after sometime.
         .stateIn(viewModelScope, WhileSubscribed(), null)

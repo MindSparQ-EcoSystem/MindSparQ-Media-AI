@@ -68,6 +68,15 @@ import com.prime.media.impl.GenresViewModel
 import com.prime.media.impl.LibraryViewModel
 import com.prime.media.impl.PlaylistViewModel
 import com.prime.media.impl.PlaylistsViewModel
+import com.prime.media.soundstudio.RouteSoundStudio
+import com.prime.media.soundstudio.SoundStudio
+import com.prime.media.soundstudio.SoundStudioViewModel
+import com.prime.media.aistudio.RouteAIStudio
+import com.prime.media.aistudio.AIStudio
+import com.prime.media.aistudio.AIStudioViewModel
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Settings
 import com.prime.media.impl.SettingsViewModel
 import com.prime.media.impl.VideosViewModel
 import com.prime.media.library.RouteLibrary
@@ -81,7 +90,7 @@ import com.prime.media.local.RouteFolders
 import com.prime.media.local.RouteGenres
 import com.prime.media.local.videos.RouteVideos
 import com.prime.media.local.videos.Videos
-import com.prime.media.old.common.LocalNavController
+import com.prime.media.common.LocalNavController
 import com.prime.media.old.common.util.getAlbumArt
 import com.prime.media.old.console.Console
 import com.prime.media.old.core.playback.artworkUri
@@ -334,6 +343,16 @@ private val navGraphBuilder: NavGraphBuilder.() -> Unit = {
         val viewState = koinViewModel<ConsoleViewModel2>()
         RouteConsole(viewState)
     }
+    // Professional Sound Studio
+    composable(RouteSoundStudio) {
+        val viewModel = koinViewModel<SoundStudioViewModel>()
+        SoundStudio(viewModel)
+    }
+    // AI Studio
+    composable(RouteAIStudio) {
+        val viewModel = koinViewModel<AIStudioViewModel>()
+        AIStudio(viewModel)
+    }
 }
 
 private val BottomNavShape = TopConcaveShape(radius = 20.dp)
@@ -390,7 +409,7 @@ private fun NavigationBar(
         }
         val route = current?.destination?.route
         val facade = LocalSystemFacade.current
-        // Home
+        // Home / Music
         NavItem(
             label = { Label(text = textResource(R.string.home)) },
             icon = { Icon(imageVector = Icons.Filled.Weekend, contentDescription = null) },
@@ -399,17 +418,8 @@ private fun NavigationBar(
             typeRail = typeRail,
             colors = colors
         )
-        // Folders
-        NavItem(
-            label = { Label(text = textResource(R.string.folders)) },
-            icon = { Icon(imageVector = Icons.Filled.FolderCopy, contentDescription = null) },
-            checked = route == RouteFolders(),
-            onClick = { navController.toRoute(RouteFolders()); facade.initiateReviewFlow() },
-            typeRail = typeRail,
-            colors = colors
-        )
 
-        // Albums
+        // Cinema Videos
         NavItem(
             label = { Label(text = textResource(R.string.videos)) },
             icon = { Icon(imageVector = Icons.Outlined.VideoLibrary, contentDescription = null) },
@@ -419,12 +429,32 @@ private fun NavigationBar(
             colors = colors
         )
 
-        // Playlists
+        // Professional Sound Studio
         NavItem(
-            label = { Label(text = textResource(R.string.playlists)) },
-            icon = { Icon(imageVector = Icons.Outlined.PlaylistPlay, contentDescription = null) },
-            checked = route == RoutePlaylists(),
-            onClick = { navController.toRoute(RoutePlaylists()); facade.initiateReviewFlow() },
+            label = { Label(text = "Sound") },
+            icon = { Icon(imageVector = Icons.Outlined.GraphicEq, contentDescription = null) },
+            checked = route == RouteSoundStudio(),
+            onClick = { navController.toRoute(RouteSoundStudio()); facade.initiateReviewFlow() },
+            typeRail = typeRail,
+            colors = colors
+        )
+
+        // AI Studio
+        NavItem(
+            label = { Label(text = "AI Studio") },
+            icon = { Icon(imageVector = Icons.Outlined.AutoAwesome, contentDescription = null) },
+            checked = route == RouteAIStudio(),
+            onClick = { navController.toRoute(RouteAIStudio()); facade.initiateReviewFlow() },
+            typeRail = typeRail,
+            colors = colors
+        )
+
+        // Settings
+        NavItem(
+            label = { Label(text = textResource(R.string.settings)) },
+            icon = { Icon(imageVector = Icons.Outlined.Settings, contentDescription = null) },
+            checked = route == RouteSettings(),
+            onClick = { navController.toRoute(RouteSettings()); facade.initiateReviewFlow() },
             typeRail = typeRail,
             colors = colors
         )
@@ -503,7 +533,15 @@ private fun NavigationBar(
  * For other domains, the navigation bar will be hidden.
  */
 private val DOMAINS_REQUIRING_NAV_BAR =
-    arrayOf(/*RouteSettings(),*/ RouteFolders(), RouteVideos(), RoutePlaylists(), RouteLibrary())
+    arrayOf(
+        RouteLibrary(),
+        RouteVideos(),
+        RouteSoundStudio(),
+        RouteAIStudio(),
+        RouteSettings(),
+        RouteFolders(),
+        RoutePlaylists()
+    )
 
 /**
  * Adjusts the [WindowSize] by consuming either the navigation rail width or the bottom navigation height.

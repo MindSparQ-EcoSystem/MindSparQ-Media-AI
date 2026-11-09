@@ -36,9 +36,8 @@ private const val TAG = "ComposeUtil"
  * navController.navigate("destination")
  * ```
  */
-val LocalNavController = staticCompositionLocalOf<NavHostController> {
-    error("no local nav host controller found")
-}
+@Deprecated("Use com.prime.media.common.LocalNavController instead", ReplaceWith("com.prime.media.common.LocalNavController"))
+val LocalNavController = com.prime.media.common.LocalNavController
 
 /**
  * Returns the current route of the [NavHostController]

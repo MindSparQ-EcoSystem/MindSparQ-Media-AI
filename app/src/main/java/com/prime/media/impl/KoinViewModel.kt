@@ -30,8 +30,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.Firebase
-import com.google.firebase.crashlytics.crashlytics
 import com.prime.media.R
 import com.primex.core.OrientRed
 import com.primex.core.getText2
@@ -137,7 +135,7 @@ abstract class KoinViewModel : ScopeViewModel() {
                 // Display an error message to the user, providing context and error details.
                 val report = report(e.message ?: getText(R.string.msg_unknown_error))
                 if (report == Toast.ACTION_PERFORMED)
-                    Firebase.crashlytics.recordException(e)
+                    Log.e("KoinViewModel", "Reported exception", e)
             }
         }
     }

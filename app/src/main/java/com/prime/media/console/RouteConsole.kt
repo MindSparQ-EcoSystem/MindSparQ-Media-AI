@@ -21,6 +21,7 @@ package com.prime.media.console
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.os.Build
 import android.text.format.DateUtils
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.outlined.KeyboardDoubleArrowLeft
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.Queue
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.ScreenLockRotation
@@ -105,9 +107,8 @@ import com.prime.media.common.collectAsState
 import com.prime.media.common.preference
 import com.prime.media.common.resize
 import com.prime.media.common.shine
-import com.prime.media.old.common.LocalNavController
+import com.prime.media.common.LocalNavController
 import com.prime.media.old.common.marque
-import com.prime.media.old.effects.AudioFx
 import com.primex.core.SignalWhite
 import com.primex.material2.DropDownMenuItem
 import com.primex.material2.Label
@@ -547,17 +548,14 @@ object RouteConsole : Route {
                 }
             )
 
-            // Equalizer
+            // Equalizer / Sound Studio
             com.primex.material2.IconButton(
                 imageVector = Icons.Outlined.Tune,
                 contentDescription = null,
                 enabled = enabled,
                 modifier = Modifier.layoutId(ID_BTN_EQUALIZER),
                 onClick = {
-                    if (!AppConfig.inAppAudioEffectsEnabled)
-                        facade.launchEqualizer(0)
-                    else
-                        navController.navigate(AudioFx.direction())
+                    navController.navigate(com.prime.media.soundstudio.RouteSoundStudio())
                 },
             )
 
@@ -613,6 +611,23 @@ object RouteConsole : Route {
                                         showViewOf = SHOW_MEDIA_CONFIG
                                     }
                                 )
+
+                                // Picture-in-Picture
+                                if (state.isVideo) {
+                                    DropDownMenuItem(
+                                        title = "Picture-in-Picture",
+                                        icon = rememberVectorPainter(Icons.Outlined.PictureInPictureAlt),
+                                        onClick = {
+                                            showViewOf = SHOW_NONE
+                                            val activity = facade as? Activity
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                                activity?.enterPictureInPictureMode(
+                                                    android.app.PictureInPictureParams.Builder().build()
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     )

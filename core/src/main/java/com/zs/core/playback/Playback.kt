@@ -90,7 +90,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         internal val PLAYLIST_QUEUE = Playlists.PRIVATE_PLAYLIST_PREFIX + "queue"
 
         // The roots for accessing global playlists
-        const val ROOT_QUEUE = "com.prime.player.queue"
+        const val ROOT_QUEUE = "com.mindsparq.media.ai.queue"
 
         // Keys for SharedPreferences.
         private val PREF_KEY_SHUFFLE_MODE = "_shuffle"
@@ -107,7 +107,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         private const val SAVE_POSITION_DELAY_MILLS = 5_000L
 
         //
-        private const val PREFIX = "com.prime.player"
+        private const val PREFIX = "com.mindsparq.media.ai"
         const val ACTION_AUDIO_SESSION_ID = "$PREFIX.action.AUDIO_SESSION_ID"
         const val EXTRA_AUDIO_SESSION_ID = "$PREFIX.extra.AUDIO_SESSION_ID"
         const val ACTION_SCHEDULE_SLEEP_TIME = "$PREFIX.action.SCHEDULE_SLEEP_TIME"

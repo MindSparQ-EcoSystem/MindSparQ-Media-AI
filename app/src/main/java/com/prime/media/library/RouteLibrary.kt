@@ -158,35 +158,6 @@ object RouteLibrary : Route {
                     modifier = Modifier,
                     tint = contentColor
                 )
-                // Just return if the app is free version app.
-                val provider = LocalSystemFacade.current
-                if (provider.isAdFreeVersion)
-                    return@AdaptiveLargeTopAppBar
-
-                // Buy full version button.
-                OutlinedButton(
-                    label = textResource(R.string.library_ads),
-                    onClick = { provider.initiatePurchaseFlow(BuildConfig.IAP_NO_ADS) },
-                    icon = painterResource(id = R.drawable.ic_remove_ads),
-                    modifier = Modifier.scale(0.75f),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        backgroundColor = contentColor.copy(0.24f),
-                        contentColor = contentColor
-                    ),
-                    shape = CircleShape
-                )
-
-                // check if rewarded video is available
-                val available = provider.isRewardedVideoAvailable
-                val color = AppTheme.colors.accent
-                IconButton(
-                    imageVector = Icons.Outlined.MoreTime,
-                    onClick = provider::showRewardedVideo,
-                    tint = contentColor.copy(if (available) ContentAlpha.high else ContentAlpha.disabled),
-                    enabled = available,
-                    modifier = (if (!available) Modifier else Modifier
-                        .pulsate(color, animationSpec = DefaultRepeatableSpec)),
-                )
             },
             title = {
                 Text(

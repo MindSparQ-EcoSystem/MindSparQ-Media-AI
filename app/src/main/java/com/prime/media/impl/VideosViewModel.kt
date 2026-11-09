@@ -34,8 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.crashlytics.ktx.crashlytics
-import com.google.firebase.ktx.Firebase
 import com.prime.media.R
 import com.prime.media.common.Filter
 import com.prime.media.common.Mapped
@@ -190,7 +188,7 @@ class VideosViewModel(
         .catch {
             val report = report(it.message ?: getText(R.string.msg_unknown_error))
             if (report == Toast.ACTION_PERFORMED)
-                Firebase.crashlytics.recordException(it)
+                Log.e("VideosViewModel", "Error", it)
         }
         // make sure the flow is released after sometime.
         .stateIn(viewModelScope, WhileSubscribed(), null)

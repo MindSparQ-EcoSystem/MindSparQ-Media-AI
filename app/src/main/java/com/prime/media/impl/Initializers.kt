@@ -33,6 +33,9 @@ import com.prime.media.old.impl.Remote
 import com.prime.media.old.impl.Repository
 import com.prime.media.old.impl.SystemDelegate
 import com.prime.media.old.impl.TagEditorViewModel
+import com.prime.media.soundstudio.AudioEngine
+import com.prime.media.soundstudio.SoundStudioViewModel
+import com.prime.media.aistudio.AIStudioViewModel
 import com.prime.media.common.AppConfig
 import com.prime.media.common.Registry
 import com.primex.preferences.Preferences
@@ -52,9 +55,6 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import androidx.lifecycle.SavedStateHandle as Handle
 import coil.ImageLoader.Builder as ImageLoader
-import com.google.firebase.FirebaseApp.initializeApp as FirebaseApp
-import com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance as Crashlytics
-import com.zs.ads.AdManager.Companion.initialize as AdManager
 import com.zs.core.playback.PlaybackController.Companion.invoke as PlaybackController
 import com.zs.core_ui.coil.VideoThumbnailFetcher as ThumbnailFetcher
 import kotlin.also as then
@@ -90,11 +90,14 @@ private val KoinAppModules = module {
     single { Playlists(get()) }
     singleOf(::MediaProvider)
     singleOf(::PlaybackController)
+    single { AudioEngine(get()) }
 
     factory { androidContext().resources }
     factory() { SystemDelegate(get(), get()) }
     factory { androidContext().contentResolver }
     // ViewModels
+    viewModelOf(::SoundStudioViewModel)
+    viewModelOf(::AIStudioViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::VideosViewModel)
     viewModelOf(::MembersViewModel) // remove this later
@@ -132,19 +135,6 @@ class KoinInitializer : Initializer<KoinApplication> {
 /**
  * Initializes Firebase for crash reporting.
  */
-class FirebaseInitializer : Initializer<Unit> {
-    override fun create(context: Context): Unit {
-        Log.d(TAG, "Initializer: starting firebase")
-        FirebaseApp(context)
-        Crashlytics().then { it.isCrashlyticsCollectionEnabled = true }
-    }
-
-    override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
-}
-
-/**
- * Initializes Coil for loading images.
- */
 class CoilInitializer : Initializer<Unit> {
     override fun create(context: Context) {
         Log.d(TAG, "Initializer: starting Coil")
@@ -166,14 +156,4 @@ class CoilInitializer : Initializer<Unit> {
 
     override fun dependencies(): List<Class<out Initializer<*>?>?> =
         listOf(KoinInitializer::class.java)
-}
-
-/**
- * Initializes AdNetwork.
- */
-class AdNetworkInitializer : Initializer<Unit> {
-    override fun create(context: Context) = AdManager(context, BuildConfig.ADS_APP_ID).then {
-        Log.d(TAG, "Initializer: starting AdNetworkInitializer")
-    }
-    override fun dependencies(): List<Class<out Initializer<*>?>?> = emptyList()
 }

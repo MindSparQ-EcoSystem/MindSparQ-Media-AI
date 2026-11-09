@@ -448,7 +448,6 @@ fun MediaConfigDialog(
                                 content = { Label(it.name.ellipsize(25)) },
                                 onClick = {
                                     viewState.setCheckedTrack(checked, it)
-                                    onDismissRequest()
                                 },
                                 modifier = Modifier.animateItem()
                             )
@@ -456,6 +455,60 @@ fun MediaConfigDialog(
                     )
                 }
             )
+
+            // Subtitle Delay & Sync Calibration
+            if (checked == PlaybackController.TRACK_TYPE_TEXT) {
+                var subtitleDelay by remember { mutableFloatStateOf(0f) }
+                Header(
+                    "Subtitle Calibration",
+                    style = AppTheme.typography.titleSmall,
+                    color = AppTheme.colors.accent,
+                    drawDivider = true,
+                )
+                val isLight = AppTheme.colors.isLight
+                val ctrlChipColors = ChipDefaults.chipColors(
+                    backgroundColor = if (isLight) AppTheme.colors.background(6.dp) else AppTheme.colors.onBackground.copy(
+                        ContentAlpha.Indication
+                    ),
+                    contentColor = AppTheme.colors.onBackground
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CP.small),
+                    modifier = Modifier.padding(top = CP.small)
+                ) {
+                    Chip(
+                        content = { Icon(Icons.Outlined.Remove, contentDescription = null) },
+                        colors = ctrlChipColors,
+                        shape = AppTheme.shapes.compact,
+                        border = ChipDefaults.outlinedBorder,
+                        onClick = {
+                            subtitleDelay = (subtitleDelay - 100f).coerceAtLeast(-5000f)
+                        }
+                    )
+                    Slider(
+                        value = subtitleDelay,
+                        onValueChange = { subtitleDelay = it },
+                        valueRange = -5000f..5000f,
+                        steps = 99,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Chip(
+                        content = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                        colors = ctrlChipColors,
+                        shape = AppTheme.shapes.compact,
+                        border = ChipDefaults.outlinedBorder,
+                        onClick = {
+                            subtitleDelay = (subtitleDelay + 100f).coerceAtMost(5000f)
+                        }
+                    )
+                }
+                Label(
+                    text = "Offset: ${if (subtitleDelay > 0) "+" else ""}${subtitleDelay.roundToInt()} ms",
+                    style = AppTheme.typography.caption2,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
         }
     )
 }

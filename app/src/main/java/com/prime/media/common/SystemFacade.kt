@@ -63,25 +63,21 @@ private const val PKG_MARKET_ID = "com.android.vending"
 interface SystemFacade {
     var style: WindowStyle
     val inAppTaskProgress: Float
-    val adFreePeriodEndTimeMillis: Long
-    val isAdFree: Boolean
-    val isAdFreeRewarded: Boolean
-    val isAdFreeVersion: Boolean
-    val isRewardedVideoAvailable: Boolean
+    val adFreePeriodEndTimeMillis: Long get() = Long.MAX_VALUE
+    val isAdFree: Boolean get() = true
+    val isAdFreeRewarded: Boolean get() = false
+    val isAdFreeVersion: Boolean get() = true
+    val isRewardedVideoAvailable: Boolean get() = false
 
     /**
-     * Shows a rewarded video ad to the user.
+     * In MindSparQ Media AI, ads are eliminated; this is an inert no-op.
      */
-    fun showRewardedVideo()
+    fun showRewardedVideo() {}
 
     /**
-     * A utility extension function for showing interstitial ads.
-     *
-     * **Note**: The ad will not be shown if the app is [isAdFree].
-     *
-     * @param force If `true`, the ad will be shown regardless of the AdFree status.
+     * In MindSparQ Media AI, ads are eliminated; this is an inert no-op.
      */
-    fun showAd(force: Boolean = false)
+    fun showAd(force: Boolean = false) {}
 
     /**
      * Launches the provided [intent] with the specified [options].

@@ -167,6 +167,13 @@ interface PlaybackController {
      */
     suspend fun toggleLike(uri: Uri?): Boolean
 
+    /**
+     * Retrieves the audio session ID of the underlying player.
+     * Guaranteed to return a valid session ID or [C.AUDIO_SESSION_ID_UNSET].
+     * Never attaches to global session 0.
+     */
+    suspend fun getAudioSessionId(): Int
+
     companion object {
         //
         @SuppressLint("UnsafeOptInUsageError")

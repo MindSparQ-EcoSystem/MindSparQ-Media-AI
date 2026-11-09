@@ -5,8 +5,6 @@ import com.android.build.api.dsl.ApplicationDefaultConfig as Config
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.google.service)
-    alias(libs.plugins.crashanlytics)
 }
 
 //
@@ -29,10 +27,7 @@ kotlin {
 /**
  * The secrets that needs to be added to BuildConfig at runtime.
  */
-val secrets = arrayOf(
-    "ADS_APP_ID",
-    "PLAY_CONSOLE_APP_RSA_KEY",
-)
+val secrets = emptyArray<String>()
 
 /**
  * Adds a string BuildConfig field to the project.
@@ -102,11 +97,11 @@ private fun Config.init() {
 //  Defines the core identity and compatibility parameters of the application.
 //  This lambda is applied to the [defaultConfig] block within the [android] section.
 private val config: Config.() -> Unit = {
-    versionCode = 1064                                    // Internal version code
-    versionName = "3.11.13"                               // User-facing version name
-    applicationId = "com.prime.player" // Unique app ID
-    minSdk = 21                                         // Minimum supported Android version
-    targetSdk = 37                                      // Target SDK
+    versionCode = 1                                       // Internal version code
+    versionName = "1.0.0"                                 // User-facing version name
+    applicationId = "com.mindsparq.media.ai"              // Unique app ID for MindSparQ Media AI
+    minSdk = 21                                           // Minimum supported Android version
+    targetSdk = 37                                        // Target SDK
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
     // init different config fields.
@@ -160,8 +155,8 @@ android {
 // Not moving these to libs.version.toml because i think this is redundant.
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.documentfile)
     implementation(libs.bundles.play.services)
-    implementation(libs.bundles.analytics)
 
     implementation(libs.accompanist.permissions)
     implementation(libs.accompanist.adaptive) // TODO - Replace this with custom impl.
@@ -175,7 +170,6 @@ dependencies {
     implementation(libs.androidx.koin)
     implementation(libs.chrisbanes.haze)
     //
-    implementation(project(":ads"))
     implementation(project(":core-ui"))
     implementation(project(":core"))
     implementation(project(":widget"))
@@ -183,6 +177,8 @@ dependencies {
     //TODO - Updating dependencies caused the app not to compile because of some issue with
     //     internal below dependency and hence this. Remove this in next update.
     implementation("com.google.j2objc:j2objc-annotations:3.1")
+
+    testImplementation(libs.junit)
 }
 
 

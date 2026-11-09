@@ -15,7 +15,7 @@
        5. The snackbar message should have this structure: Title\n bold + experimental + message.
           The string resources should follow the above rules strictly
      -->
-    <string name="app_name" translatable="false">Audiofy</string>
+    <string name="app_name" translatable="false">MindSparQ Media AI</string>
     <!--
         App icon name. Dynamically set to reflect the build type (e.g., debug, release).
         This helps visually differentiate between app variants on a device.

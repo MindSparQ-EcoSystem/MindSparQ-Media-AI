@@ -14,7 +14,6 @@ import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdsClick
 import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.HotelClass
@@ -46,11 +45,6 @@ import com.google.android.play.core.ktx.status
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallRequest
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.analytics.ktx.analytics
-import com.google.firebase.analytics.logEvent
-import com.google.firebase.crashlytics.ktx.crashlytics
-import com.google.firebase.ktx.Firebase
 import com.prime.media.common.AppConfig
 import com.prime.media.common.MediaFile
 import com.prime.media.common.Registry
@@ -79,12 +73,6 @@ import com.primex.preferences.invoke
 import com.primex.preferences.longPreferenceKey
 import com.primex.preferences.observeAsState
 import com.primex.preferences.value
-import com.zs.ads.AdData
-import com.zs.ads.AdData.AdImpression
-import com.zs.ads.AdEventListener
-import com.zs.ads.AdManager
-import com.zs.ads.AdSize
-import com.zs.ads.Reward
 import com.zs.core.paymaster.Paymaster
 import com.zs.core.paymaster.purchased
 import com.zs.core_ui.WindowStyle
@@ -182,20 +170,18 @@ private const val PROMO_SKIP_LAUNCHES = 0
 class MainActivity :
     ComponentActivity(),
     SystemFacade,
-    OnDestinationChangedListener,
-    AdEventListener {
+    OnDestinationChangedListener {
     // injectables
     private val toastHostState: ToastHostState by inject()
     private val preferences: Preferences by inject()
 
     // late-init
     private var navController: NavHostController? = null
-    private val advertiser by lazy { AdManager().apply { listener = this@MainActivity } }
 
     @Deprecated("Will be removed soon.")
     val remote: Remote by inject()
     val paymaster by lazy {
-        Paymaster(this, BuildConfig.PLAY_CONSOLE_APP_RSA_KEY, IAPs)
+        Paymaster(this, "", IAPs)
     }
     private val splitInstallManager by lazy {
         val manager = SplitInstallManagerFactory.create(this@MainActivity)
@@ -251,35 +237,12 @@ class MainActivity :
         manager
     }
 
-    // Cache the banner in main activity.
-    private var _bannerViewBackingField: View? by mutableStateOf(null)
-    var bannerAd: View?
-        get() {
-            // If the BannerView has not been attached to a parent yet...
-            val _cachedBannerView = advertiser.banner(this)
-            return if (_cachedBannerView.parent == null) {
-                _bannerViewBackingField = _cachedBannerView
-                _bannerViewBackingField
-            } else _bannerViewBackingField
-        }
-        set(value) {
-            if (value != null)
-                error("Setting a non-null ($value) to bannerAd is not supported. Use null to release the banner.")
-            // Release the cached bannerView and detach it from its parent
-            _bannerViewBackingField = null
-            val _cachedBannerView = advertiser.banner(this)
-            (_cachedBannerView.parent as? ViewGroup)?.removeView(_cachedBannerView)
-            // Reset the backing field to trigger recomposition and indicate banner availability
-            _bannerViewBackingField = _cachedBannerView
-        }
-
-    // some state variables
-    // The states the reflect the change in the dependent variables
-    override var isRewardedVideoAvailable: Boolean by mutableStateOf(false)
-    override var adFreePeriodEndTimeMillis: Long by mutableLongStateOf(0)
-    override var isAdFreeVersion: Boolean by mutableStateOf(false)
-    override val isAdFree: Boolean by derivedStateOf { isAdFreeVersion || isAdFreeRewarded }
-    override val isAdFreeRewarded: Boolean by derivedStateOf { adFreePeriodEndTimeMillis - System.currentTimeMillis() > 0f }
+    // In MindSparQ Media AI, ads are permanently removed
+    override var isRewardedVideoAvailable: Boolean = false
+    override var adFreePeriodEndTimeMillis: Long = Long.MAX_VALUE
+    override var isAdFreeVersion: Boolean = true
+    override val isAdFree: Boolean = true
+    override val isAdFreeRewarded: Boolean = false
     override var style: WindowStyle by mutableStateOf(WindowStyle())
     override var inAppTaskProgress: Float by mutableFloatStateOf(Float.NaN)
 
@@ -309,7 +272,6 @@ class MainActivity :
     override fun showPlatformToast(message: Int, priority: Int) =
         showAndroidToast(message, priority)
 
-    fun loadBannerAd(size: AdSize) = advertiser.load(size)
 
     @Suppress("UNCHECKED_CAST")
     override fun <T> getDeviceService(name: String): T = getSystemService(name) as T
@@ -420,7 +382,7 @@ class MainActivity :
                 }
             }
         }.catch {
-            Firebase.crashlytics.recordException(it)
+            Log.e(TAG, "Update check error", it)
             if (!report) return@catch
             showToast(R.string.msg_update_check_error)
         }.launchIn(lifecycleScope)
@@ -465,125 +427,25 @@ class MainActivity :
         destination: NavDestination,
         arguments: Bundle?
     ) {
-        // Log the event.
-        Firebase.analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            // create params for the event.
-            val domain = destination.domain ?: "unknown"
-            Log.d(TAG, "onNavDestChanged: $domain")
-            param(FirebaseAnalytics.Param.SCREEN_NAME, domain)
-        }
-    }
-
-    override fun showAd(force: Boolean) {
-        if (isAdFree) return // don't do anything
-        advertiser.show(force)
-    }
-
-    override fun onAdEvent(event: String, data: AdData?) {
-        Log.d(TAG, "onAdEvent: $event, $data")
-        // Update if rewarded video is available
-        if (event == AdManager.AD_EVENT_LOADED) {
-            isRewardedVideoAvailable = advertiser.isRewardedVideoAvailable
-            return
-        }
-    }
-
-    override fun onAdImpression(value: AdImpression?) {
-        Log.d(TAG, "onAdImpression: $value")
-        // Safely cast to AdImpression, return if null// Log ad impression event to Firebase Analytics
-        val data = value ?: return
-        // Log ad impression event to Firebase Analytics
-        Firebase.analytics.logEvent(FirebaseAnalytics.Event.AD_IMPRESSION) {
-            param(FirebaseAnalytics.Param.AD_PLATFORM, "IronSource")
-            param(FirebaseAnalytics.Param.AD_UNIT_NAME, data.name)
-            param(FirebaseAnalytics.Param.AD_FORMAT, data.format)
-            param(FirebaseAnalytics.Param.AD_SOURCE, data.network)
-            param(FirebaseAnalytics.Param.VALUE, data.revenue)
-            // All IronSource revenue is sent in USD
-            param(FirebaseAnalytics.Param.CURRENCY, "USD")
-        }
-    }
-
-    override fun showRewardedVideo() {
-        lifecycleScope.launch {
-            val timeTobeAdded = AD_FREE_TIME_REWARD.inWholeDays
-            // Store the new end time
-            val saved = preferences.value(KEY_AD_FREE_REWARD_MILLS)
-                .coerceAtLeast(System.currentTimeMillis())
-            // Calculate remaining ad-free days for display
-            val remaining = (saved - System.currentTimeMillis()).milliseconds.toString()
-            // log to firebase
-            Firebase.analytics.logEvent("click_claim_reward") {
-                param(FirebaseAnalytics.Param.ITEM_NAME, "claim_reward")
-                param("reward_type", "24hrs_ad_free")
-            }
-            val result = toastHostState.showToast(
-                message = resources.getText2(
-                    R.string.msg_claim_ad_free_reward_ds,
-                    timeTobeAdded,
-                    remaining
-                ),
-                icon = Icons.Outlined.AdsClick,
-                action = getString(R.string.claim).uppercase(),
-                priority = Toast.PRIORITY_HIGH,
-                accent = Color.MetroGreen2
-            )
-            if (result == Toast.ACTION_PERFORMED) {
-                advertiser.showRewardedAd()
-                // Log the ad_claiming_reward event to Firebase
-                Firebase.analytics.logEvent("ad_claiming_reward") {
-                    param("remaining_days", remaining)
-                }
-            }
-        }
-    }
-
-    override fun onAdRewarded(reward: Reward?, info: AdData.AdInfo?) {
-        // TODO - Maybe use the [reward] to reward the users.
-        // User has watched a rewarded ad, grant ad-free time
-        // Calculate the new end time of the ad-free period
-        val old = preferences.value(KEY_AD_FREE_REWARD_MILLS)
-            .coerceAtLeast(System.currentTimeMillis())
-
-        val new = old + AD_FREE_TIME_REWARD.inWholeMilliseconds
-        // Store the new end time
-        preferences[KEY_AD_FREE_REWARD_MILLS] = new
-        // Calculate remaining ad-free days for display
-        val remaining = TimeUnit.MILLISECONDS.toDays(new - System.currentTimeMillis())
-        // Show a celebratory message to the user
-        // Exit the function as the reward has been processed
-        showToast(
-            message = resources.getText2(
-                R.string.msg_ad_free_time_rewarded_dd,
-                AD_FREE_TIME_REWARD.inWholeDays,
-                remaining
-            ),
-            icon = Icons.Outlined.AdsClick,
-            priority = Toast.PRIORITY_HIGH,
-            accent = Color.MetroGreen,
-        )
+        val domain = destination.domain ?: "unknown"
+        Log.d(TAG, "onNavDestChanged: $domain")
     }
 
     override fun onPause() {
         super.onPause()
-        advertiser.onPause(this)
-        Log.d(TAG, "onPause: ")
+        Log.d(TAG, "onPause")
     }
 
     override fun onResume() {
         super.onResume()
         paymaster.sync()
-        advertiser.onResume(this)
-        Log.d(TAG, "onResume: ")
+        Log.d(TAG, "onResume")
     }
 
     override fun onDestroy() {
         paymaster.release()
-        // FIXME - What if no-one called get on advertiser; in this case releasing it actually
-        //  caused it to load ads. but since app is closing this might not be the issue
-        advertiser.release()
         super.onDestroy()
-        Log.d(TAG, "onDestroy: ")
+        Log.d(TAG, "onDestroy")
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -783,13 +645,8 @@ class MainActivity :
                 if (response == Toast.ACTION_PERFORMED)
                     initiateFeatureInstall(details.dynamicFeatureRequest)
             }.launchIn(lifecycleScope)
-            // Promote media player on every 5th launch
-            // TODO - properly handle promotional content.
+            // In MindSparQ Media AI, no third party ad tracking or telemetry is present.
             lifecycleScope.launch {
-                // Set consent (GDPR) and metadata (CCPA) based on user preference
-                val granted = AppConfig.isQueryingAppPackagesAllowed
-                advertiser.setConsent(granted)
-                advertiser.setMetaData("do_not_sell", if (!granted) "true" else "false")
 
                 // Show "What's New" message if the app version has changed
                 val versionCode = BuildConfig.VERSION_CODE

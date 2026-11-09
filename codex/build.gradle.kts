@@ -39,4 +39,5 @@ android {
 dependencies {
     implementation(project(":app"))
     implementation(libs.nextlib) // To add media3 software decoders and extensions
+    testImplementation(libs.junit)
 }

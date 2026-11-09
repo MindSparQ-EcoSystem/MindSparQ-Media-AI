@@ -44,4 +44,5 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
     implementation(project(":core"))
+    testImplementation(libs.junit)
 }

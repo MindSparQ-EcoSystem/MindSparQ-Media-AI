@@ -57,6 +57,7 @@ dependencies {
     api(libs.wavy.slider)
     api(libs.lottie.compose)
 
+    testImplementation(libs.junit)
 }
 
 // TODO: It appears that Material3 components may be leaking into this project, which is intended to support Material2.

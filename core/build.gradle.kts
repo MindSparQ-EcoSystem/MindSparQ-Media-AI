@@ -38,10 +38,11 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.ktx)
     implementation(libs.bundles.room)
-    implementation(libs.google.billing.ktx)
 
     ksp(libs.room.compiler)
     api(libs.bundles.media3)
     api(libs.mp3agic)
+    testImplementation(libs.junit)
 }

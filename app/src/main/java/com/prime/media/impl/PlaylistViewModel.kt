@@ -23,6 +23,7 @@ package com.prime.media.impl
 
 import android.annotation.SuppressLint
 import android.text.format.DateUtils
+import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
@@ -33,8 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.crashlytics.ktx.crashlytics
-import com.google.firebase.ktx.Firebase
 import com.prime.media.R
 import com.prime.media.common.MetaData
 import com.prime.media.common.ellipsize
@@ -148,7 +147,7 @@ class PlaylistViewModel(
         .catch {
             val report = report(it.message ?: getText(R.string.msg_unknown_error))
             if (report == Toast.ACTION_PERFORMED)
-                Firebase.crashlytics.recordException(it)
+                Log.e("PlaylistViewModel", "Error", it)
         }
         // make sure the flow is released after sometime.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(1000L), null)

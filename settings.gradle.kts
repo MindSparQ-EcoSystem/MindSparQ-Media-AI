@@ -13,17 +13,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven(url  ="https://android-sdk.is.com/")
         maven(url = "https://jitpack.io")
     }
 }
-rootProject.name = "Audiofy"
+rootProject.name = "MindSparQ Media AI"
 include(":app")
-
-
-
 include(":codex")
-include(":ads")
 include(":core-ui")
 include(":core")
 include(":widget")

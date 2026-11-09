@@ -359,6 +359,17 @@ internal class PlaybackControllerImpl(
         return browser.playWhenReady
     }
 
+    override suspend fun getAudioSessionId(): Int {
+        val browser = fBrowser.await()
+        val result = browser.sendCustomCommand(
+            SessionCommand(Playback.ACTION_AUDIO_SESSION_ID, Bundle.EMPTY),
+            Bundle.EMPTY
+        )
+        return runCatching {
+            result.await().extras.getInt(Playback.EXTRA_AUDIO_SESSION_ID, C.AUDIO_SESSION_ID_UNSET)
+        }.getOrDefault(C.AUDIO_SESSION_ID_UNSET)
+    }
+
     @SuppressLint("UnsafeOptInUsageError")
     override suspend fun getAvailableTracks(type: Int): List<TrackInfo> {
         val browser = fBrowser.await()
