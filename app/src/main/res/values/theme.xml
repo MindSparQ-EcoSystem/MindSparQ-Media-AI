@@ -16,7 +16,7 @@
     <style name="Theme.Splash" parent="Theme.SplashScreen">
         <item name="postSplashScreenTheme">@style/Theme.MindSparQ</item>
         <item name="android:windowFullscreen">true</item>
-        <item name="windowSplashScreenBackground">#FF090C15</item>
+        <item name="windowSplashScreenBackground">#FF0B0813</item>
         <item name="isLightTheme">false</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="android:windowSplashScreenBrandingImage" tools:ignore="NewApi">@drawable/ic_branded_image</item>

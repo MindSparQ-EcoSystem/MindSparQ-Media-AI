@@ -46,5 +46,17 @@ class AIStudioUnitTest {
         assertTrue(speedAction is VoiceCommandAction.SetSpeed)
         assertEquals(1.5f, (speedAction as VoiceCommandAction.SetSpeed).speed)
     }
+
+    @Test
+    fun testApiKeyValidationRejectsBlankAndShortKeys() = kotlinx.coroutines.runBlocking {
+        val provider = com.prime.media.aistudio.GeminiAIProvider()
+        val blankResult = provider.validateApiKey("")
+        assertTrue(blankResult.isFailure)
+        assertTrue(blankResult.exceptionOrNull() is IllegalArgumentException)
+
+        val shortResult = provider.validateApiKey("short_key_123")
+        assertTrue(shortResult.isFailure)
+        assertTrue(shortResult.exceptionOrNull() is IllegalArgumentException)
+    }
 }
 

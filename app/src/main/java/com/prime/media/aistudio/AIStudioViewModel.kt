@@ -9,13 +9,23 @@ import android.app.Application
 import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.prime.media.common.Registry
 import com.prime.media.soundstudio.AudioEngine
 import com.prime.media.soundstudio.SoundPreset
+import com.primex.preferences.Preferences
+import com.primex.preferences.invoke
 import com.zs.core.playback.PlaybackController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+sealed interface ApiKeyValidationStatus {
+    object NotConfigured : ApiKeyValidationStatus
+    object Validating : ApiKeyValidationStatus
+    object Valid : ApiKeyValidationStatus
+    data class Invalid(val message: String) : ApiKeyValidationStatus
+}
 
 data class AIStudioState(
     val isListening: Boolean = false,
@@ -25,13 +35,15 @@ data class AIStudioState(
     val summarizeResult: SummarizeResult? = null,
     val apiKey: String = "",
     val isConfigured: Boolean = false,
+    val validationStatus: ApiKeyValidationStatus = ApiKeyValidationStatus.NotConfigured,
     val error: String? = null
 )
 
 class AIStudioViewModel(
     application: Application,
     private val playbackController: PlaybackController,
-    private val audioEngine: AudioEngine
+    private val audioEngine: AudioEngine,
+    private val preferences: Preferences? = null
 ) : AndroidViewModel(application) {
 
     private val offlineProvider = OfflineAIProvider()
@@ -42,11 +54,74 @@ class AIStudioViewModel(
     private val _state = MutableStateFlow(AIStudioState())
     val state: StateFlow<AIStudioState> = _state.asStateFlow()
 
-    fun updateApiKey(key: String) {
+    init {
+        val savedKey = preferences?.let { it(Registry.KEY_GEMINI_API_KEY) } ?: ""
+        if (savedKey.isNotBlank()) {
+            _state.value = _state.value.copy(
+                apiKey = savedKey,
+                isConfigured = true,
+                validationStatus = ApiKeyValidationStatus.Valid
+            )
+        }
+    }
+
+    fun validateAndSaveApiKey(key: String) {
+        val trimmed = key.trim()
+        if (trimmed.isBlank()) {
+            preferences?.set(Registry.KEY_GEMINI_API_KEY, "")
+            _state.value = _state.value.copy(
+                apiKey = "",
+                isConfigured = false,
+                validationStatus = ApiKeyValidationStatus.NotConfigured,
+                executionFeedback = "API Key cleared. Running in Offline Smart Mode."
+            )
+            return
+        }
+
         _state.value = _state.value.copy(
-            apiKey = key,
-            isConfigured = key.isNotBlank()
+            validationStatus = ApiKeyValidationStatus.Validating,
+            isProcessing = true,
+            error = null
         )
+
+        viewModelScope.launch {
+            val result = geminiProvider.validateApiKey(trimmed)
+            result.fold(
+                onSuccess = {
+                    preferences?.set(Registry.KEY_GEMINI_API_KEY, trimmed)
+                    _state.value = _state.value.copy(
+                        apiKey = trimmed,
+                        isConfigured = true,
+                        validationStatus = ApiKeyValidationStatus.Valid,
+                        isProcessing = false,
+                        executionFeedback = "✓ Gemini API Key successfully validated and activated!"
+                    )
+                },
+                onFailure = { error ->
+                    val msg = error.message ?: "Invalid API key"
+                    _state.value = _state.value.copy(
+                        validationStatus = ApiKeyValidationStatus.Invalid(msg),
+                        isProcessing = false,
+                        error = msg,
+                        executionFeedback = "✗ Validation failed: $msg"
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearApiKey() {
+        preferences?.set(Registry.KEY_GEMINI_API_KEY, "")
+        _state.value = _state.value.copy(
+            apiKey = "",
+            isConfigured = false,
+            validationStatus = ApiKeyValidationStatus.NotConfigured,
+            executionFeedback = "Gemini API Key removed. Offline AI is active."
+        )
+    }
+
+    fun updateApiKey(key: String) {
+        validateAndSaveApiKey(key)
     }
 
     fun submitVoiceCommand(text: String, onNavigate: (String) -> Unit = {}) {

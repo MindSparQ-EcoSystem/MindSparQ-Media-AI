@@ -183,7 +183,9 @@ val LocalNavAnimatedVisibilityScope =
 object Colors {
 
     val accent: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.primary
+    val secondaryAccent: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.secondary
     val background: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.background
+    val surface: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.surface
 
     /**
      * Calculates a background color with an overlay based on the provided elevation.
@@ -193,10 +195,13 @@ object Colors {
     @Composable
     @ReadOnlyComposable
     fun background(elevation: Dp) =
-        applyTonalElevation(accent, background, if (isLight) elevation else 0.5f * elevation)
+        if (elevation == 0.dp) background
+        else applyTonalElevation(accent, surface, if (isLight) elevation else 0.5f * elevation)
 
     val onAccent: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.onPrimary
+    val onSecondary: Color @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.onSecondary
     val onBackground @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.onBackground
+    val onSurface @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.onSurface
     val error @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.error
     val onError @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.onError
     val isLight @ReadOnlyComposable @Composable inline get() = MaterialTheme.colors.isLight
@@ -411,24 +416,26 @@ object AppTheme {
  * @return A [Colors] instance representing the configured Material color palette.
  */
 private fun Colors(
-    accent: Color = Color.MetroGreen2,
-    background: Color = Color.White,
-    onBackground: Color = Color.UmbraGrey,
-    onAccent: Color = Color.SignalWhite,
+    accent: Color = Color(0xFF6A2C91),
+    secondaryAccent: Color = Color(0xFFFF6FA5),
+    background: Color = Color(0xFFFBF9FF),
+    surface: Color = Color(0xFFECE6FB),
+    onBackground: Color = Color(0xFF1C1530),
+    onAccent: Color = Color.White,
+    onSecondary: Color = Color.White,
     error: Color = Color.Rose,
     onError: Color = Color.SignalWhite,
     isLight: Boolean = true,
 ) = androidx.compose.material.Colors(
     primary = accent,
-// darken it a bit
     primaryVariant = accent.hsl(lightness = accent.lightness * 0.9f),
-    secondary = accent,
-    secondaryVariant = accent.hsl(lightness = accent.lightness * 0.9f),
+    secondary = secondaryAccent,
+    secondaryVariant = secondaryAccent.hsl(lightness = secondaryAccent.lightness * 0.9f),
     background = background,
-    surface = applyTonalElevation(accent, background, 1.dp),
+    surface = surface,
     error = error,
     onPrimary = onAccent,
-    onSecondary = onAccent,
+    onSecondary = onSecondary,
     onBackground = onBackground,
     onSurface = onBackground,
     onError = onError,
@@ -484,23 +491,35 @@ fun dynamicAccentColor(context: Context, darkTheme: Boolean): Color {
 @Composable
 fun AppTheme(
     isLight: Boolean,
-    accent: Color = if (!isLight) Color(0xFF818CF8) else Color(0xFF4F46E5),
+    accent: Color = if (!isLight) Color(0xFFBB86FC) else Color(0xFF6A2C91),
     fontFamily: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit
 ) {
     val background by animateColorAsState(
-        targetValue = when {
-            !isLight -> Color(0xFF090C15)
-            else -> applyTonalElevation(accent, Color.White, 0.8.dp)
-        },
+        targetValue = if (!isLight) Color(0xFF0B0813) else Color(0xFFFBF9FF),
         animationSpec = DefaultColorSpec, label = "background"
     )
+    val surface by animateColorAsState(
+        targetValue = if (!isLight) Color(0xFF1C1530) else Color(0xFFECE6FB),
+        animationSpec = DefaultColorSpec, label = "surface"
+    )
+    val secondary by animateColorAsState(
+        targetValue = if (!isLight) Color(0xFFFF79C6) else Color(0xFFFF6FA5),
+        animationSpec = DefaultColorSpec, label = "secondary"
+    )
     val primary by animateColorAsState(accent, DefaultColorSpec, "accent")
+    val onBackground = if (isLight) Color(0xFF1C1530) else Color(0xFFF8F8F2)
+    val onAccent = if (primary.luminance() > 0.45f) Color(0xFF1C1530) else Color(0xFFF8F8F2)
+    val onSecondary = if (secondary.luminance() > 0.45f) Color(0xFF1C1530) else Color(0xFFF8F8F2)
+
     val colors = Colors(
         accent = primary,
+        secondaryAccent = secondary,
         background = background,
-        onBackground = if (isLight) Color.UmbraGrey else Color.SignalWhite,
-        onAccent = if (primary.luminance() > 0.45f) Color.Black else Color.SignalWhite,
+        surface = surface,
+        onBackground = onBackground,
+        onAccent = onAccent,
+        onSecondary = onSecondary,
         error = Color.OrientRed,
         onError = Color.SignalWhite,
         isLight = isLight,

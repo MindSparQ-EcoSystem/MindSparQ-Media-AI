@@ -214,7 +214,7 @@ private fun GetToKnowUs(
     },
     leading = {
         Surface(
-            color = Color(0xFF090C15),
+            color = Color(0xFF0B0813),
             shape = Registry.mapKeyToShape(BuildConfig.IAP_ARTWORK_SHAPE_SQUIRCLE),
             modifier = Modifier.size(56.dp),
         ) {

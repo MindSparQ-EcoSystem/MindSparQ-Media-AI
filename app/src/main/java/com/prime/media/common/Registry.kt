@@ -266,8 +266,10 @@ object Registry {
     private val ArtworkShapeSquircle = SquircleShape(0.7f)
 
     // --- Accent colors ---
-    val LightAccentColor = Color(0xFF4F46E5) // Electric Indigo
-    val DarkAccentColor = Color(0xFF818CF8)  // Luminous Violet-Indigo
+    val LightAccentColor = Color(0xFF6A2C91) // Rich Purple
+    val DarkAccentColor = Color(0xFFBB86FC)  // Vibrant Lavender
+    val LightSecondaryColor = Color(0xFFFF6FA5) // Bright Pink
+    val DarkSecondaryColor = Color(0xFFFF79C6)  // Neon Rose
 
     /**
      * Maps a preference key to its corresponding artwork shape.
@@ -361,6 +363,7 @@ object Registry {
         )
 
     val KEY_APP_CONFIG = stringPreferenceKey("${PREFIX}_app_config")
+    val KEY_GEMINI_API_KEY = stringPreferenceKey("${PREFIX}_gemini_api_key", "")
 
     /**
      * List of permissions required to run the app.

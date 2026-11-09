@@ -38,4 +38,5 @@ interface AIProvider {
     suspend fun summarizeMedia(title: String, durationMs: Long, contextNotes: String = ""): Result<SummarizeResult>
     suspend fun generateSmartPlaylist(moodPrompt: String, availableTracks: List<String>): Result<List<String>>
     fun parseVoiceCommand(command: String): VoiceCommandAction
+    suspend fun validateApiKey(key: String): Result<Boolean> = Result.success(true)
 }

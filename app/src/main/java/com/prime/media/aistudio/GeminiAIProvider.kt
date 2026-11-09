@@ -29,6 +29,47 @@ class GeminiAIProvider(
     override val isConfigured: Boolean
         get() = apiKeyProvider().isNotBlank()
 
+    override suspend fun validateApiKey(key: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        val cleanKey = key.trim()
+        if (cleanKey.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("API Key cannot be blank."))
+        }
+        if (cleanKey.length < 20) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid key format: API key is too short."))
+        }
+        try {
+            val endpoint = "https://generativelanguage.googleapis.com/v1beta/models?key=$cleanKey"
+            val url = URL(endpoint)
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept", "application/json")
+            }
+
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                Result.success(true)
+            } else {
+                val errorStream = connection.errorStream ?: connection.inputStream
+                val errorText = errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
+                val userMsg = try {
+                    val json = JSONObject(errorText)
+                    json.optJSONObject("error")?.optString("message") ?: errorText
+                } catch (e: Exception) {
+                    errorText
+                }
+                Result.failure(RuntimeException(userMsg))
+            }
+        } catch (e: java.net.UnknownHostException) {
+            Result.failure(RuntimeException("Unable to reach Google Gemini API. Please check your internet connection."))
+        } catch (e: java.net.SocketTimeoutException) {
+            Result.failure(RuntimeException("Connection timed out while verifying API key."))
+        } catch (e: Exception) {
+            Result.failure(RuntimeException(e.message ?: "Failed to validate API key with Gemini service."))
+        }
+    }
+
     override suspend fun generateText(prompt: String): Result<String> = withContext(Dispatchers.IO) {
         val key = apiKeyProvider()
         if (key.isBlank()) {
