@@ -27,6 +27,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Equalizer.Settings
+import android.media.MediaRouter2
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -40,9 +41,12 @@ import androidx.media3.session.*
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession.Callback
 import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.zs.core.R
 import com.zs.core.db.Playlist
 import com.zs.core.get
 import com.zs.core.getValue
@@ -95,6 +99,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         // Keys for SharedPreferences.
         private val PREF_KEY_SHUFFLE_MODE = "_shuffle"
         private val PREF_KEY_REPEAT_MODE = "_repeat_mode"
+        private val PREF_KEY_SLEEP_TIMER = "_sleep_timer"
         private val PREF_KEY_INDEX = "_index"
         private val PREF_KEY_BOOKMARK = "_bookmark"
         private val PREF_KEY_RECENT_PLAYLIST_LIMIT = "_max_recent_size"
@@ -116,6 +121,20 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         const val ACTION_EQUALIZER_CONFIG = "$PREFIX.extra.EQUALIZER"
         const val EXTRA_EQUALIZER_ENABLED = "$PREFIX.extra.EXTRA_EQUALIZER_ENABLED"
         const val EXTRA_EQUALIZER_PROPERTIES = "$PREFIX.extra.EXTRA_EQUALIZER_PROPERTIES"
+        const val ACTION_UPDATE_NOTIFICATION_CONTROLS = "$PREFIX.action.UPDATE_NOTIFICATION_CONTROLS"
+        private const val ACTION_NOTIFICATION_SHUFFLE = "$PREFIX.action.NOTIFICATION_SHUFFLE"
+        private const val ACTION_NOTIFICATION_REPEAT = "$PREFIX.action.NOTIFICATION_REPEAT"
+        private const val ACTION_NOTIFICATION_FAVORITE = "$PREFIX.action.NOTIFICATION_FAVORITE"
+        private const val ACTION_NOTIFICATION_SEEK_BACK = "$PREFIX.action.NOTIFICATION_SEEK_BACK"
+        private const val ACTION_NOTIFICATION_SEEK_FORWARD = "$PREFIX.action.NOTIFICATION_SEEK_FORWARD"
+        private const val ACTION_NOTIFICATION_SPEED = "$PREFIX.action.NOTIFICATION_SPEED"
+        private const val ACTION_NOTIFICATION_SLEEP_TIMER = "$PREFIX.action.NOTIFICATION_SLEEP_TIMER"
+        private const val ACTION_NOTIFICATION_STOP = "$PREFIX.action.NOTIFICATION_STOP"
+        private const val ACTION_NOTIFICATION_QUEUE = "$PREFIX.action.NOTIFICATION_QUEUE"
+        private const val ACTION_NOTIFICATION_LYRICS = "$PREFIX.action.NOTIFICATION_LYRICS"
+        private const val ACTION_NOTIFICATION_AUDIO_OUTPUT = "$PREFIX.action.NOTIFICATION_AUDIO_OUTPUT"
+        const val ACTION_OPEN_QUEUE = "com.prime.media.action.OPEN_QUEUE"
+        const val ACTION_OPEN_LYRICS = "com.prime.media.action.OPEN_LYRICS"
 
         //
         private val LIST_ITEM_DELIMITER = ';'
@@ -148,6 +167,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
      *  The job is cancelled when the service is destroyed or the playback is stopped.
      */
     private var playbackMonitorJob: Job? = null
+    private var sleepTimerJob: Job? = null
 
     /**
      * The timestamp, in milliseconds, representing the scheduled time to pause playback.
@@ -197,6 +217,8 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
             .setLoadControl(loadControl)
             .setAudioAttributes(attr, true)
             .setHandleAudioBecomingNoisy(true)
+            .setSeekBackIncrementMs(10_000L)
+            .setSeekForwardIncrementMs(10_000L)
             .build()
     }
 
@@ -212,6 +234,62 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
             .setSessionActivity(activity)
             .build()
     }
+    private val notificationController by lazy {
+        PlaybackController.invoke(applicationContext)
+    }
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private val defaultNotificationProvider by lazy {
+        DefaultMediaNotificationProvider.Builder(this).build()
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private val notificationProvider by lazy {
+        object : MediaNotification.Provider {
+            override fun createNotification(
+                mediaSession: MediaSession,
+                mediaButtonPreferences: ImmutableList<CommandButton>,
+                actionFactory: MediaNotification.ActionFactory,
+                onNotificationChangedCallback: MediaNotification.Provider.Callback
+            ): MediaNotification {
+                val notification = defaultNotificationProvider.createNotification(
+                    mediaSession,
+                    mediaButtonPreferences,
+                    actionFactory,
+                    onNotificationChangedCallback
+                )
+                val preferences = NotificationPreferencesStore.read(this@Playback)
+                val builder = Notification.Builder.recoverBuilder(this@Playback, notification.notification)
+                if (!preferences.enabled) {
+                    builder
+                        .setActions()
+                        .setStyle(null)
+                        .setLargeIcon(null as android.graphics.Bitmap?)
+                        .setProgress(0, 0, false)
+                        .setWhen(0L)
+                        .setContentTitle("Playback is active")
+                        .setContentText("Media notification controls are disabled in settings")
+                        .setOngoing(true)
+                } else {
+                    if (!preferences.showArtwork) {
+                        builder.setLargeIcon(null as android.graphics.Bitmap?)
+                    }
+                    if (!preferences.showProgress) {
+                        builder.setProgress(0, 0, false).setWhen(0L)
+                    }
+                    if (!preferences.expandedLayout) {
+                        builder.setActions()
+                    }
+                }
+                return MediaNotification(notification.notificationId, builder.build())
+            }
+
+            override fun handleCustomCommand(
+                session: MediaSession,
+                action: String,
+                extras: Bundle
+            ): Boolean = defaultNotificationProvider.handleCustomCommand(session, action, extras)
+        }
+    }
 
     /**
      * Manages the audio equalizer for enhancing audio effects.
@@ -222,6 +300,8 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
      * @see ACTION_EQUALIZER_CONFIG
      */
     private var equalizer: Equalizer? = null
+    @Volatile
+    private var isCurrentMediaLiked: Boolean = false
 
     /**
      * Forces the player to emit a shuffle mode change event to its listeners.
@@ -244,8 +324,12 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
      */
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(notificationProvider)
         playlists = Playlists(this)
         preferences = getSharedPreferences("playback_prefs", Context.MODE_PRIVATE)
+        scope.launch {
+            scheduleSleepTimer(preferences[PREF_KEY_SLEEP_TIMER, UNINITIALIZED_SLEEP_TIME_MILLIS])
+        }
         // Initialize the SharedPreferences and Playlists
         scope.launch {
             // Asynchronously restore the saved state of the service
@@ -303,6 +387,11 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         if (sessions.find { it.id == session.id } == null)
             addSession(session)
 
+        if (action == ACTION_UPDATE_NOTIFICATION_CONTROLS) {
+            updateMediaButtonPreferences(session)
+            return START_NOT_STICKY
+        }
+
         if (player.playbackState != Player.STATE_READY)
             player.prepare()
 
@@ -310,7 +399,13 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         when (action) {
             NowPlaying.ACTION_TOGGLE_PLAY -> player.playWhenReady = !player.playWhenReady
             NowPlaying.ACTION_NEXT -> player.seekToNextMediaItem()
-            NowPlaying.ACTION_PREVIOUS -> player.seekToPreviousMediaItem()
+            NowPlaying.ACTION_PREVIOUS -> {
+                if (player.currentPosition > 3000L) {
+                    player.seekTo(0L)
+                } else {
+                    player.seekToPrevious()
+                }
+            }
             NowPlaying.ACTION_SEEK_TO -> {
                 val arg = intent.getFloatExtra(NowPlaying.EXTRA_SEEK_PCT, -1f)
                 val position = if (arg != -1f) (arg * player.duration).roundToLong() else -1L
@@ -443,6 +538,8 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         scope.launch(Dispatchers.IO) {
             val limit = preferences[PREF_KEY_RECENT_PLAYLIST_LIMIT, 50]
             playlists.addToRecent(mediaItem, limit.toLong())
+            isCurrentMediaLiked = mediaItem.mediaUri?.let { playlists.exists(PLAYLIST_FAVOURITE, it.toString()) } == true
+            withContext(Dispatchers.Main) { updateMediaButtonPreferences(session) }
         }
         session.notifyChildrenChanged(ROOT_QUEUE, 0, null)
     }
@@ -457,6 +554,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
     ) {
         scope.launch() { preferences[PREF_KEY_SHUFFLE_MODE] = shuffleModeEnabled }
         session.notifyChildrenChanged(ROOT_QUEUE, 0, null)
+        updateMediaButtonPreferences(session)
     }
 
     /**
@@ -468,6 +566,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         repeatMode: Int
     ) {
         scope.launch() { preferences[PREF_KEY_REPEAT_MODE] = repeatMode }
+        updateMediaButtonPreferences(session)
     }
 
     /**
@@ -520,8 +619,6 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         //  Just cancel the job in case is playing false
         if (!isPlaying) {
             playbackMonitorJob?.cancel()
-            // change this to uninitialized
-            scheduledPauseTimeMillis = UNINITIALIZED_SLEEP_TIME_MILLIS
             player.emit()
         }
         // Launch a new job
@@ -532,13 +629,6 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
                 preferences[PREF_KEY_BOOKMARK] = player.currentPosition
                 Log.i(TAG, "Saved playback position: ${player.currentPosition}")
 
-                // Check if playback is scheduled to be paused.
-                if (scheduledPauseTimeMillis != UNINITIALIZED_SLEEP_TIME_MILLIS && scheduledPauseTimeMillis <= System.currentTimeMillis()) {
-                    // Once the scheduled pause has been triggered, reset the scheduled time to uninitialized.
-                    scheduledPauseTimeMillis = UNINITIALIZED_SLEEP_TIME_MILLIS
-                    // Pause the player as the scheduled pause time has been reached.
-                    player.pause()
-                }
                 // Delay for the specified time
                 delay(SAVE_POSITION_DELAY_MILLS)
                 isPlaying = player.isPlaying
@@ -567,10 +657,30 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
         available.add(SessionCommand(ACTION_AUDIO_SESSION_ID, Bundle.EMPTY))
         available.add(SessionCommand(ACTION_SCHEDULE_SLEEP_TIME, Bundle.EMPTY))
         available.add(SessionCommand(ACTION_EQUALIZER_CONFIG, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_SHUFFLE, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_REPEAT, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_FAVORITE, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_SEEK_BACK, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_SEEK_FORWARD, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_SPEED, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_SLEEP_TIMER, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_STOP, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_QUEUE, Bundle.EMPTY))
+        available.add(SessionCommand(ACTION_NOTIFICATION_LYRICS, Bundle.EMPTY))
+        if (Build.VERSION.SDK_INT >= 35)
+            available.add(SessionCommand(ACTION_NOTIFICATION_AUDIO_OUTPUT, Bundle.EMPTY))
 
+        updateMediaButtonPreferences(session)
         // return the result.
         return ConnectionResult.AcceptedResultBuilder(session)
             .setAvailableSessionCommands(available.build())
+            .setAvailablePlayerCommands(
+                notificationPlayerCommands(
+                    ConnectionResult.DEFAULT_PLAYER_COMMANDS,
+                    NotificationPreferencesStore.read(this)
+                )
+            )
+            .setMediaButtonPreferences(notificationButtons())
             .build()
     }
 
@@ -621,6 +731,63 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
     ): ListenableFuture<SessionResult> {
         val action = command.customAction
         return when (action) {
+            ACTION_NOTIFICATION_SHUFFLE -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_REPEAT -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_FAVORITE -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_SEEK_BACK -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_SEEK_FORWARD -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_SPEED -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_SLEEP_TIMER -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_STOP -> {
+                performNotificationAction(action)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_QUEUE -> {
+                openQueue()
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_LYRICS -> {
+                openLyrics()
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            ACTION_NOTIFICATION_AUDIO_OUTPUT -> {
+                if (Build.VERSION.SDK_INT >= 35 && !MediaRouter2.getInstance(this).showSystemOutputSwitcher()) {
+                    Log.w(TAG, "System audio output switcher is unavailable")
+                }
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
             // Handle the command to retrieve the audio session ID from the player.
             ACTION_AUDIO_SESSION_ID -> {
                 // Retrieve the audio session ID from the ExoPlayer.
@@ -644,7 +811,7 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
                 // FixMe: Consider setting the timer only when it's not equal to the default value
                 //  and greater than the current time.
                 if (newTimeMills != 0L) {
-                    scheduledPauseTimeMillis = newTimeMills
+                    scheduleSleepTimer(newTimeMills)
                     player.emit()
                 }
 
@@ -698,6 +865,319 @@ class Playback : MediaLibraryService(), Callback, Player.Listener {
             // Handle unrecognized or unsupported commands.
             else -> Futures.immediateFuture(SessionResult(SessionError.ERROR_UNKNOWN))
         }
+    }
+
+    private fun performNotificationAction(action: String) {
+        scope.launch {
+            try {
+                val controller = notificationController
+                when (action) {
+                    ACTION_NOTIFICATION_SHUFFLE -> {
+                        controller.shuffle(!player.shuffleModeEnabled)
+                        updateMediaButtonPreferences(session)
+                    }
+                    ACTION_NOTIFICATION_REPEAT -> {
+                        controller.cycleRepeatMode()
+                        updateMediaButtonPreferences(session)
+                    }
+                    ACTION_NOTIFICATION_FAVORITE -> {
+                        controller.toggleLike(null)
+                        val uri = player.currentMediaItem?.mediaUri
+                        if (uri != null) {
+                            isCurrentMediaLiked = playlists.exists(PLAYLIST_FAVOURITE, uri.toString())
+                        }
+                        updateMediaButtonPreferences(session)
+                    }
+                    ACTION_NOTIFICATION_SEEK_BACK -> {
+                        val currentPos = player.currentPosition
+                        val target = (currentPos - 10_000L).coerceAtLeast(0L)
+                        player.seekTo(target)
+                    }
+                    ACTION_NOTIFICATION_SEEK_FORWARD -> {
+                        val currentPos = player.currentPosition
+                        val duration = player.duration
+                        val target = currentPos + 10_000L
+                        if (duration > 0) {
+                            player.seekTo(target.coerceAtMost(duration))
+                        } else {
+                            player.seekTo(target)
+                        }
+                    }
+                    ACTION_NOTIFICATION_SPEED -> {
+                        val speeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+                        val currentSpeed = controller.getPlaybackSpeed()
+                        val nextIndex = speeds.indexOfFirst { it > currentSpeed + 0.001f }
+                        val nextSpeed = speeds[if (nextIndex == -1) 0 else nextIndex]
+                        if (controller.setPlaybackSpeed(nextSpeed)) {
+                            updateMediaButtonPreferences(session)
+                        } else {
+                            Log.w(TAG, "Player rejected notification playback speed: $nextSpeed")
+                        }
+                    }
+                    ACTION_NOTIFICATION_SLEEP_TIMER -> {
+                        val current = controller.getNowPlaying()?.sleepAt
+                        val now = System.currentTimeMillis()
+                        val updated = if (current != null &&
+                            current != PlaybackController.TIME_UNSET && current > now
+                        ) {
+                            PlaybackController.SLEEP_TIME_UNSET
+                        } else {
+                            now + 15 * 60_000L
+                        }
+                        controller.setSleepAtMs(updated)
+                    }
+                    ACTION_NOTIFICATION_STOP -> controller.stop()
+                    ACTION_NOTIFICATION_QUEUE -> openQueue()
+                    ACTION_NOTIFICATION_LYRICS -> openLyrics()
+                }
+            } catch (exception: Exception) {
+                Log.e(TAG, "Failed to handle notification action: $action", exception)
+            }
+        }
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun updateMediaButtonPreferences(session: MediaSession) {
+        session.setMediaButtonPreferences(notificationButtons())
+        val preferences = NotificationPreferencesStore.read(this)
+        session.connectedControllers
+            .filter(session::isMediaNotificationController)
+            .forEach { controller ->
+                session.setAvailableCommands(
+                    controller,
+                    notificationSessionCommands(preferences),
+                    notificationPlayerCommands(ConnectionResult.DEFAULT_PLAYER_COMMANDS, preferences)
+                )
+            }
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun notificationButtons(): List<CommandButton> {
+        val preferences = NotificationPreferencesStore.read(this)
+        if (!preferences.enabled) return emptyList()
+        val compactSlots = listOf(
+            CommandButton.SLOT_BACK_SECONDARY,
+            CommandButton.SLOT_FORWARD_SECONDARY
+        )
+        val candidateActions = if (!preferences.expandedLayout && preferences.compactLayout) {
+            preferences.actions.take(2)
+        } else if (!preferences.expandedLayout) {
+            emptyList()
+        } else {
+            preferences.actions
+        }
+        val isLiked = isCurrentMediaLiked
+
+        return candidateActions.mapIndexedNotNull { index, action ->
+            val slot = if (preferences.compactLayout && index < compactSlots.size) {
+                compactSlots[index]
+            } else {
+                CommandButton.SLOT_OVERFLOW
+            }
+            when (action) {
+                NotificationAction.SHUFFLE -> {
+                    val isShuffle = player.shuffleModeEnabled
+                    val icon = if (isShuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
+                    val title = if (isShuffle) "Shuffle On" else "Shuffle Off"
+                    notificationButton(
+                        icon,
+                        R.drawable.media_action_shuffle,
+                        title,
+                        ACTION_NOTIFICATION_SHUFFLE,
+                        slot
+                    )
+                }
+                NotificationAction.REPEAT -> {
+                    val (icon, title) = when (player.repeatMode) {
+                        Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE to "Repeat One"
+                        Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL to "Repeat All"
+                        else -> CommandButton.ICON_REPEAT_OFF to "Repeat Off"
+                    }
+                    notificationButton(
+                        icon,
+                        R.drawable.media_action_repeat,
+                        title,
+                        ACTION_NOTIFICATION_REPEAT,
+                        slot
+                    )
+                }
+                NotificationAction.FAVORITE -> {
+                    val icon = if (isLiked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
+                    val title = if (isLiked) "Favorited" else "Favorite"
+                    notificationButton(
+                        icon,
+                        null,
+                        title,
+                        ACTION_NOTIFICATION_FAVORITE,
+                        slot
+                    )
+                }
+                NotificationAction.SEEK_BACK -> notificationButton(
+                    CommandButton.ICON_SKIP_BACK_10,
+                    R.drawable.media_action_rewind,
+                    action.title,
+                    ACTION_NOTIFICATION_SEEK_BACK,
+                    slot
+                )
+                NotificationAction.SEEK_FORWARD -> notificationButton(
+                    CommandButton.ICON_SKIP_FORWARD_10,
+                    null,
+                    action.title,
+                    ACTION_NOTIFICATION_SEEK_FORWARD,
+                    slot
+                )
+                NotificationAction.SPEED -> notificationButton(
+                    CommandButton.ICON_PLAYBACK_SPEED,
+                    null,
+                    "Speed ${player.playbackParameters.speed}x",
+                    ACTION_NOTIFICATION_SPEED,
+                    slot
+                )
+                NotificationAction.SLEEP_TIMER -> notificationButton(
+                    CommandButton.ICON_UNDEFINED,
+                    R.drawable.media_action_timer,
+                    action.title,
+                    ACTION_NOTIFICATION_SLEEP_TIMER,
+                    slot
+                )
+                NotificationAction.STOP -> notificationButton(
+                    CommandButton.ICON_STOP,
+                    null,
+                    action.title,
+                    ACTION_NOTIFICATION_STOP,
+                    slot
+                )
+                NotificationAction.QUEUE -> notificationButton(
+                    CommandButton.ICON_QUEUE_ADD,
+                    null,
+                    action.title,
+                    ACTION_NOTIFICATION_QUEUE,
+                    slot
+                )
+                NotificationAction.LYRICS -> notificationButton(
+                    CommandButton.ICON_UNDEFINED,
+                    R.drawable.media_action_lyrics,
+                    action.title,
+                    ACTION_NOTIFICATION_LYRICS,
+                    slot
+                )
+                NotificationAction.AUDIO_OUTPUT -> if (Build.VERSION.SDK_INT >= 35) {
+                    notificationButton(
+                        CommandButton.ICON_UNDEFINED,
+                        R.drawable.media_action_audio_output,
+                        action.title,
+                        ACTION_NOTIFICATION_AUDIO_OUTPUT,
+                        slot
+                    )
+                } else {
+                    null
+                }
+            }
+        }
+    }
+
+    private fun notificationSessionCommands(preferences: NotificationPreferences): SessionCommands {
+        val commands = ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+        if (preferences.enabled) {
+            preferences.actions.forEach { action ->
+                val command = when (action) {
+                    NotificationAction.SHUFFLE -> ACTION_NOTIFICATION_SHUFFLE
+                    NotificationAction.REPEAT -> ACTION_NOTIFICATION_REPEAT
+                    NotificationAction.FAVORITE -> ACTION_NOTIFICATION_FAVORITE
+                    NotificationAction.SEEK_BACK -> ACTION_NOTIFICATION_SEEK_BACK
+                    NotificationAction.SEEK_FORWARD -> ACTION_NOTIFICATION_SEEK_FORWARD
+                    NotificationAction.SPEED -> ACTION_NOTIFICATION_SPEED
+                    NotificationAction.SLEEP_TIMER -> ACTION_NOTIFICATION_SLEEP_TIMER
+                    NotificationAction.STOP -> ACTION_NOTIFICATION_STOP
+                    NotificationAction.QUEUE -> ACTION_NOTIFICATION_QUEUE
+                    NotificationAction.LYRICS -> ACTION_NOTIFICATION_LYRICS
+                    NotificationAction.AUDIO_OUTPUT -> ACTION_NOTIFICATION_AUDIO_OUTPUT
+                }
+                commands.add(SessionCommand(command, Bundle.EMPTY))
+            }
+        }
+        return commands.build()
+    }
+
+    private fun notificationPlayerCommands(
+        defaults: Player.Commands,
+        preferences: NotificationPreferences
+    ): Player.Commands {
+        val commands = defaults.buildUpon()
+        if (!preferences.enabled || !preferences.showPrevious) {
+            commands.remove(Player.COMMAND_SEEK_TO_PREVIOUS)
+            commands.remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+        }
+        if (!preferences.enabled || !preferences.showPlayPause) {
+            commands.remove(Player.COMMAND_PLAY_PAUSE)
+        }
+        if (!preferences.enabled || !preferences.showNext) {
+            commands.remove(Player.COMMAND_SEEK_TO_NEXT)
+            commands.remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+        }
+        if (!preferences.enabled || !preferences.showProgress) {
+            commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+            commands.remove(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
+            commands.remove(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)
+        }
+        return commands.build()
+    }
+
+    private fun openQueue() {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent == null) {
+            Log.e(TAG, "Unable to open playback queue: launch intent is unavailable")
+            return
+        }
+        launchIntent
+            .setAction(ACTION_OPEN_QUEUE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(launchIntent)
+    }
+
+    private fun openLyrics() {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent == null) {
+            Log.e(TAG, "Unable to open lyrics: launch intent is unavailable")
+            return
+        }
+        launchIntent
+            .setAction(ACTION_OPEN_LYRICS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(launchIntent)
+    }
+
+    private fun scheduleSleepTimer(deadlineMillis: Long) {
+        scheduledPauseTimeMillis = deadlineMillis
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        scope.launch { preferences[PREF_KEY_SLEEP_TIMER] = deadlineMillis }
+        if (deadlineMillis == UNINITIALIZED_SLEEP_TIME_MILLIS) return
+
+        sleepTimerJob = scope.launch {
+            delay((deadlineMillis - System.currentTimeMillis()).coerceAtLeast(0L))
+            if (scheduledPauseTimeMillis == deadlineMillis) {
+                scheduledPauseTimeMillis = UNINITIALIZED_SLEEP_TIME_MILLIS
+                preferences[PREF_KEY_SLEEP_TIMER] = UNINITIALIZED_SLEEP_TIME_MILLIS
+                player.pause()
+            }
+        }
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun notificationButton(
+        icon: Int,
+        customIcon: Int?,
+        title: String,
+        action: String,
+        slot: Int
+    ): CommandButton {
+        return CommandButton.Builder(icon)
+            .setDisplayName(title)
+            .apply { customIcon?.let(::setCustomIconResId) }
+            .setSessionCommand(SessionCommand(action, Bundle.EMPTY))
+            .setSlots(slot)
+            .build()
     }
 
     /**

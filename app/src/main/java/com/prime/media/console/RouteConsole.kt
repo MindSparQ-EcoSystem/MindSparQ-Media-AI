@@ -129,8 +129,15 @@ import com.zs.core_ui.adaptive.SinglePaneStrategy
 import com.zs.core_ui.adaptive.TwoPane
 import com.zs.core_ui.adaptive.VerticalTwoPaneStrategy
 import com.zs.core_ui.ContentPadding as CP
+import kotlinx.coroutines.flow.MutableStateFlow
 
 object RouteConsole : Route {
+
+    private val openQueueRequests = MutableStateFlow(0)
+
+    fun requestOpenQueue() {
+        openQueueRequests.value += 1
+    }
 
     //
     private const val TAG = "Console"
@@ -238,6 +245,14 @@ object RouteConsole : Route {
 
         var showViewOf by remember { mutableIntStateOf(SHOW_NONE) }
         var showQueue by remember { mutableStateOf(false) }
+        val openQueueRequest by openQueueRequests.collectAsState()
+        var handledQueueRequest by remember { mutableIntStateOf(0) }
+        SideEffect {
+            if (openQueueRequest > handledQueueRequest) {
+                showQueue = true
+                handledQueueRequest = openQueueRequest
+            }
+        }
         val visibility = viewState.visibility
 
         // BackHandler

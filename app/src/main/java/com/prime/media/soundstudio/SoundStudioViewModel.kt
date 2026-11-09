@@ -7,6 +7,7 @@ package com.prime.media.soundstudio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zs.core.playback.NowPlaying2
 import com.zs.core.playback.PlaybackController
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ class SoundStudioViewModel(
 ) : ViewModel() {
 
     val state: StateFlow<SoundStudioState> = audioEngine.state
+    val playbackState: StateFlow<NowPlaying2?> = playbackController.state
 
     init {
         syncSessionId()
@@ -37,4 +39,22 @@ class SoundStudioViewModel(
     fun setBassBoost(strength: Int) = audioEngine.setBassBoost(strength)
     fun setLoudness(gainMb: Int) = audioEngine.setLoudness(gainMb)
     fun setLimiterEnabled(enabled: Boolean) = audioEngine.setLimiterEnabled(enabled)
+
+    fun togglePlayback() = viewModelScope.launch { playbackController.togglePlay() }
+    fun skipToPrevious() = viewModelScope.launch {
+        if ((playbackController.getNowPlaying()?.position ?: 0L) > 3_000L) {
+            playbackController.seekTo(mills = 0L)
+        } else {
+            playbackController.skipToPrevious()
+        }
+    }
+    fun skipToNext() = viewModelScope.launch { playbackController.skipToNext() }
+    fun toggleFavorite() = viewModelScope.launch { playbackController.toggleLike(null) }
+    fun toggleShuffle() = viewModelScope.launch {
+        playbackController.shuffle(playbackState.value?.shuffle != true)
+    }
+    fun cycleRepeatMode() = viewModelScope.launch { playbackController.cycleRepeatMode() }
+    fun seekTo(position: Float) = viewModelScope.launch {
+        playbackController.seekTo(position.coerceIn(0f, 1f))
+    }
 }

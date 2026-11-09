@@ -65,6 +65,7 @@ interface PlaybackController {
     suspend fun play(playWhenReady: Boolean = true)
 
     suspend fun pause()
+    suspend fun stop()
 
     /**
      * Clears the queue if loaded otherwise does nothing.

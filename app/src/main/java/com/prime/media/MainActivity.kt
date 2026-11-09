@@ -61,6 +61,7 @@ import com.prime.media.common.isPurchasable
 import com.prime.media.common.onEachItem
 import com.prime.media.common.richDesc
 import com.prime.media.console.RouteConsole
+import com.zs.core.playback.Playback
 import com.prime.media.old.core.playback.Remote
 import com.primex.core.MetroGreen
 import com.primex.core.MetroGreen2
@@ -451,6 +452,11 @@ class MainActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Log.d(TAG, "onNewIntent: $intent")
+        if (intent.action == Playback.ACTION_OPEN_QUEUE) {
+            RouteConsole.requestOpenQueue()
+            navController?.navigate(RouteConsole())
+            return
+        }
         // Check if the intent action is not ACTION_VIEW; if so, return.
         if (intent.action != Intent.ACTION_VIEW)
             return

@@ -105,6 +105,11 @@ internal class PlaybackControllerImpl(
         browser.pause()
     }
 
+    override suspend fun stop() {
+        val browser = fBrowser.await()
+        browser.stop()
+    }
+
     override suspend fun clear() {
         val browser = fBrowser.await()
         browser.clearMediaItems()
@@ -267,7 +272,11 @@ internal class PlaybackControllerImpl(
 
     override suspend fun skipToPrevious() {
         val browser = fBrowser.await()
-        browser.seekToPreviousMediaItem()
+        if (browser.currentPosition > 3000L) {
+            browser.seekTo(0L)
+        } else {
+            browser.seekToPreviousMediaItem()
+        }
     }
 
     override suspend fun cycleRepeatMode(): Int {
@@ -325,7 +334,11 @@ internal class PlaybackControllerImpl(
         val browser = fBrowser.await()
         if (!browser.isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM)) return false
         val newMills = browser.currentPosition + increment
-        browser.seekTo(browser.currentMediaItemIndex, newMills)
+        val duration = browser.duration
+        val target = newMills.coerceAtLeast(0L).let {
+            if (duration != TIME_UNSET && duration >= 0L) it.coerceAtMost(duration) else it
+        }
+        browser.seekTo(browser.currentMediaItemIndex, target)
         return true
     }
 

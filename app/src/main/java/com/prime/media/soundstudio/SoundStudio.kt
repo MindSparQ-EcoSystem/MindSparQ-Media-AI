@@ -5,6 +5,13 @@
 
 package com.prime.media.soundstudio
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.content.Intent
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,26 +42,49 @@ import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
+import androidx.compose.material.TextButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.prime.media.common.Route
+import com.zs.core.playback.NowPlaying2
+import com.zs.core.playback.Playback
+import com.zs.core.playback.PlaybackController
 import com.zs.core_ui.AppTheme
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import com.zs.core.playback.NotificationPreferences
+import com.zs.core.playback.NotificationPreferencesStore
 
 object RouteSoundStudio : Route {
     override val route: String = "route_sound_studio"
@@ -63,9 +93,36 @@ object RouteSoundStudio : Route {
 @Composable
 fun SoundStudio(viewModel: SoundStudioViewModel) {
     val state by viewModel.state.collectAsState()
+    val playback by viewModel.playbackState.collectAsState()
+    val context = LocalContext.current
+    var notificationPermissionGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationPermissionGranted = granted
+    }
+    var notificationPreferences by remember {
+        mutableStateOf(NotificationPreferencesStore.read(context))
+    }
 
     LaunchedEffect(Unit) {
         viewModel.syncSessionId()
+    }
+
+    val updateNotificationPreferences: (NotificationPreferences) -> Unit = { preferences ->
+        notificationPreferences = preferences
+        NotificationPreferencesStore.write(context, preferences)
+        context.startService(
+            Intent(context, Playback::class.java)
+                .setAction(Playback.ACTION_UPDATE_NOTIFICATION_CONTROLS)
+        )
     }
 
     val colors = AppTheme.colors
@@ -121,6 +178,30 @@ fun SoundStudio(viewModel: SoundStudioViewModel) {
             )
         }
 
+        NowPlayingCard(
+            playback = playback,
+            onTogglePlayback = viewModel::togglePlayback,
+            onSkipPrevious = viewModel::skipToPrevious,
+            onSkipNext = viewModel::skipToNext,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onToggleShuffle = viewModel::toggleShuffle,
+            onCycleRepeat = viewModel::cycleRepeatMode,
+            onSeek = viewModel::seekTo
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        NotificationControlsSection(
+            preferences = notificationPreferences,
+            onPreferencesChange = updateNotificationPreferences,
+            notificationPermissionGranted = notificationPermissionGranted,
+            onRequestNotificationPermission = {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Real-Time Audio Spectrum Visualizer
         AudioSpectrumCard(fft = state.visualizerFft, isEnabled = state.isEnabled)
 
@@ -154,6 +235,238 @@ fun SoundStudio(viewModel: SoundStudioViewModel) {
 
         Spacer(modifier = Modifier.height(32.dp))
     }
+}
+
+@Composable
+private fun NowPlayingCard(
+    playback: NowPlaying2?,
+    onTogglePlayback: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onSeek: (Float) -> Unit
+) {
+    val colors = AppTheme.colors
+    val hasMedia = playback?.title?.isNotBlank() == true
+    var position by remember(playback?.data) {
+        mutableLongStateOf(playback?.position?.coerceAtLeast(0L) ?: 0L)
+    }
+    var seekValue by remember { mutableFloatStateOf(0f) }
+    var isSeeking by remember { mutableStateOf(false) }
+    val duration = playback?.duration?.takeIf { it > 0L } ?: 0L
+
+    LaunchedEffect(playback?.timeStamp, playback?.playing, duration) {
+        position = playback?.position?.coerceAtLeast(0L) ?: 0L
+        while (playback?.playing == true) {
+            delay(1_000)
+            val increment = (1_000 * (playback.speed.takeIf { it > 0f } ?: 1f)).toLong()
+            position = (position + increment).let {
+                if (duration > 0L) it.coerceAtMost(duration) else it
+            }
+        }
+    }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        backgroundColor = colors.background(1.dp),
+        elevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Now playing",
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = colors.onBackground
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (!hasMedia) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MusicNote,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(42.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "Choose a track from your library to start playback.",
+                        color = colors.onBackground.copy(alpha = 0.7f),
+                        fontSize = 13.sp
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        backgroundColor = colors.background(2.dp),
+                        elevation = 0.dp,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        if (playback.artwork != null) {
+                            AsyncImage(
+                                model = playback.artwork,
+                                contentDescription = "Artwork for ${playback.title}",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MusicNote,
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = playback.title.orEmpty(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = playback.subtitle.orEmpty().ifBlank { "Unknown artist" },
+                            fontSize = 12.sp,
+                            color = colors.onBackground.copy(alpha = 0.6f),
+                            maxLines = 1
+                        )
+                    }
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (playback.favourite) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Filled.FavoriteBorder
+                            },
+                            contentDescription = if (playback.favourite) {
+                                "Remove from favorites"
+                            } else {
+                                "Add to favorites"
+                            },
+                            tint = if (playback.favourite) colors.accent else colors.onBackground
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Slider(
+                    value = when {
+                        isSeeking -> seekValue
+                        duration > 0L -> (position.toFloat() / duration).coerceIn(0f, 1f)
+                        else -> 0f
+                    },
+                    onValueChange = {
+                        isSeeking = true
+                        seekValue = it
+                    },
+                    onValueChangeFinished = {
+                        if (duration > 0L) {
+                            position = (seekValue * duration).toLong()
+                            onSeek(seekValue)
+                        }
+                        isSeeking = false
+                    },
+                    enabled = duration > 0L,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.accent,
+                        activeTrackColor = colors.accent
+                    )
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = DateUtils.formatElapsedTime(position / 1_000),
+                        fontSize = 10.sp,
+                        color = colors.onBackground.copy(alpha = 0.55f)
+                    )
+                    Text(
+                        text = if (duration > 0L) {
+                            DateUtils.formatElapsedTime(duration / 1_000)
+                        } else {
+                            "--:--"
+                        },
+                        fontSize = 10.sp,
+                        color = colors.onBackground.copy(alpha = 0.55f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextActionButton(
+                        text = if (playback.shuffle) "Shuffle on" else "Shuffle",
+                        selected = playback.shuffle,
+                        onClick = onToggleShuffle
+                    )
+                    IconButton(onClick = onSkipPrevious) {
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous track")
+                    }
+                    IconButton(onClick = onTogglePlayback, modifier = Modifier.size(52.dp)) {
+                        Icon(
+                            imageVector = if (playback.playing) {
+                                Icons.Filled.Pause
+                            } else {
+                                Icons.Filled.PlayArrow
+                            },
+                            contentDescription = if (playback.playing) "Pause" else "Play",
+                            modifier = Modifier.size(34.dp),
+                            tint = colors.accent
+                        )
+                    }
+                    IconButton(onClick = onSkipNext) {
+                        Icon(Icons.Filled.SkipNext, contentDescription = "Next track")
+                    }
+                    TextActionButton(
+                        text = when (playback.repeatMode) {
+                            PlaybackController.REPEAT_MODE_ONE -> "Repeat one"
+                            PlaybackController.REPEAT_MODE_ALL -> "Repeat all"
+                            else -> "Repeat off"
+                        },
+                        selected = playback.repeatMode != PlaybackController.REPEAT_MODE_OFF,
+                        onClick = onCycleRepeat
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextActionButton(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = AppTheme.colors
+    Text(
+        text = text,
+        fontSize = 10.sp,
+        color = if (selected) colors.accent else colors.onBackground.copy(alpha = 0.65f),
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp)
+    )
 }
 
 @Composable
