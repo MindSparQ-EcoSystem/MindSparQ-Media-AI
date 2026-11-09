@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.0"
 kotlin = "2.4.21"
-compose = "1.8.3"
+compose = "1.7.8"
 media3 = "1.8.0"
 toolkit = "v2.2.5"
 material_icons = "1.7.8"
@@ -27,7 +27,7 @@ androidx-foundation = { module = "androidx.compose.foundation:foundation", versi
 androidx-animation-graphics = { module = "androidx.compose.animation:animation-graphics", version.ref = "compose" }
 
 # Misc
-androidx-ui-text-google-fonts = { module = "androidx.compose.ui:ui-text-google-fonts", version = "1.8.3" }
+androidx-ui-text-google-fonts = { module = "androidx.compose.ui:ui-text-google-fonts", version = "1.7.8" }
 coil-compose = { module = "io.coil-kt:coil-compose", version = "2.7.0" }
 kenburnsview = { module = "com.flaviofaria:kenburnsview", version = "1.0.7" }
 wavy-slider = { module = "ir.mahozad.multiplatform:wavy-slider", version = "2.1.0" }

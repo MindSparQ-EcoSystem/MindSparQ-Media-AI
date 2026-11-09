@@ -31,11 +31,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Chip
 import androidx.compose.material.ChipDefaults
@@ -102,41 +109,89 @@ private const val TAG = "Delegates"
 /**
  * Composes placeholder with lottie icon.
  */
-@Suppress("NOTHING_TO_INLINE")
 @Composable
-inline fun Placeholder(
+fun Placeholder(
     title: String,
     modifier: Modifier = Modifier,
     vertical: Boolean = true,
     @RawRes iconResId: Int,
     message: CharSequence? = null,
-    noinline action: @Composable (() -> Unit)? = null
+    action: @Composable (() -> Unit)? = null
 ) {
-    com.primex.material2.Placeholder(
-        modifier = modifier, vertical = vertical,
-        message = composableOrNull(message != null) {
-            Text(
-                text = message!!,
-                color = AppTheme.colors.onBackground,
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis
+    if (vertical) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = lottieAnimationPainter(id = iconResId),
+                contentDescription = null,
+                modifier = Modifier.size(200.dp)
             )
-        },
-        title = {
+            Spacer(Modifier.height(16.dp))
             Label(
                 text = title.ifEmpty { " " },
+                style = AppTheme.typography.titleLarge,
                 maxLines = 2,
                 color = AppTheme.colors.onBackground
             )
-        },
-        icon = {
+            if (message != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    color = AppTheme.colors.onBackground.copy(alpha = 0.7f),
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (action != null) {
+                Spacer(Modifier.height(24.dp))
+                action()
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
             Image(
                 painter = lottieAnimationPainter(id = iconResId),
-                contentDescription = null
+                contentDescription = null,
+                modifier = Modifier.size(160.dp)
             )
-        },
-        action = action,
-    )
+            Spacer(Modifier.width(24.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Label(
+                    text = title.ifEmpty { " " },
+                    style = AppTheme.typography.titleLarge,
+                    maxLines = 2,
+                    color = AppTheme.colors.onBackground
+                )
+                if (message != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = message,
+                        color = AppTheme.colors.onBackground.copy(alpha = 0.7f),
+                        maxLines = 6,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (action != null) {
+                    Spacer(Modifier.height(20.dp))
+                    action()
+                }
+            }
+        }
+    }
 }
 
 /**

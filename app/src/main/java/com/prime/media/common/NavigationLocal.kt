@@ -14,3 +14,4 @@ import androidx.navigation.NavHostController
 val LocalNavController = staticCompositionLocalOf<NavHostController> {
     error("No local NavHostController found")
 }
+

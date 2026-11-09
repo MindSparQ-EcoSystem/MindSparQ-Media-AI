@@ -16,9 +16,9 @@ import com.prime.media.common.LocalSystemFacade
 import com.prime.media.common.AppConfig
 import com.prime.media.common.Registry
 import com.primex.core.textResource
-import com.primex.material2.Button
+import androidx.compose.material.Button
+import androidx.compose.material.OutlinedButton
 import com.primex.material2.IconButton
-import com.primex.material2.OutlinedButton
 import com.primex.material2.Text
 import com.zs.core_ui.AlertDialog2
 import com.zs.core_ui.ContentPadding
@@ -58,16 +58,20 @@ fun DataUsageDisclosureDialog(onDismissRequest: () -> Unit) {
                     Alignment.End
                 )
             ) {
-                OutlinedButton("Decline", onClick = {
+                OutlinedButton(onClick = {
                     AppConfig.isQueryingAppPackagesAllowed = false
                     facade.setPreference(Registry.KEY_APP_CONFIG, AppConfig.stringify())
                     facade.restart(true)
-                })
-                Button("I Agree", onClick = {
+                }) {
+                    Text("Decline")
+                }
+                Button(onClick = {
                     AppConfig.isQueryingAppPackagesAllowed = true
                     facade.setPreference(Registry.KEY_APP_CONFIG, AppConfig.stringify())
                     facade.restart(true)
-                })
+                }) {
+                    Text("I Agree")
+                }
             }
         }
     )

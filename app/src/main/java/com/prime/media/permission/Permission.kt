@@ -3,6 +3,8 @@ package com.prime.media.permission
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.OutlinedButton
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,7 +16,6 @@ import com.prime.media.common.LocalSystemFacade
 import com.prime.media.common.Route
 import com.prime.media.common.Registry
 import com.primex.core.textResource
-import com.primex.material2.OutlinedButton
 import com.zs.core_ui.LocalWindowSize
 import com.zs.core_ui.Range
 import com.google.accompanist.permissions.rememberMultiplePermissionsState as Permissions
@@ -42,11 +43,12 @@ fun Permission() {
             onClick = { permission.launchMultiplePermissionRequest() },
             modifier = Modifier.size(width = 200.dp, height = 46.dp),
             elevation = null,
-            label = stringResource(R.string.allow),
             border = ButtonDefaults.outlinedBorder,
             shape = CircleShape,
             colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent)
-        )
+        ) {
+            Text(stringResource(R.string.allow))
+        }
     }
 
     if (!permission.allPermissionsGranted)

@@ -105,3 +105,4 @@ class OfflineAIProvider : AIProvider {
         return DeterministicVoiceParser.parse(command)
     }
 }
+

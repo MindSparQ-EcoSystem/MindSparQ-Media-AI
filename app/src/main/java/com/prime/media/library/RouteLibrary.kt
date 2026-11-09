@@ -360,14 +360,7 @@ object RouteLibrary : Route {
                             }
                         }
 
-                        // Promotions
-                        item {
-                            Promotions(
-                                modifier = Modifier
-                                    .then(ModifierLinePadding)
-                                    .fillMaxWidth(),
-                            )
-                        }
+
 
                         // Personalize
                         item {

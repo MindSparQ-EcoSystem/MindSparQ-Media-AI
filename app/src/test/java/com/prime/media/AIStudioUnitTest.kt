@@ -47,3 +47,4 @@ class AIStudioUnitTest {
         assertEquals(1.5f, (speedAction as VoiceCommandAction.SetSpeed).speed)
     }
 }
+

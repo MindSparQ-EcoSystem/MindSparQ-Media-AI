@@ -21,7 +21,7 @@ android {
     namespace = "com.prime.codex"
     compileSdk = 36
     defaultConfig {
-        minSdk = 21
+        minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
