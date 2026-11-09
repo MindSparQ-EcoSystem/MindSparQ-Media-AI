@@ -29,3 +29,4 @@ If you have any questions or feedback regarding this policy or the Application, 
 - **Organization:** MindSparQ
 - **Email:** [roadofriot@gmail.com](mailto:roadofriot@gmail.com)
 - **GitHub:** [https://github.com/roadofriot/MindSparQ-Media-AI](https://github.com/roadofriot/MindSparQ-Media-AI)
+
