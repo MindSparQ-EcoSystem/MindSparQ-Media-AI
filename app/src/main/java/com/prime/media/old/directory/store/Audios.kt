@@ -845,8 +845,8 @@ fun Audios(viewModel: AudiosViewModel) {
         )
 
         // Layout-aware audio item rendering
-        val layoutMode = MediaLayoutPreferences.currentMode
-        val thumbSize = MediaLayoutPreferences.currentThumbnailSize
+        val layoutMode = MediaLayoutPreferences.getPersistedMode(LocalContext.current)
+        val thumbSize = layoutMode.defaultThumbnailSizeDp
 
         val clickModifier = Modifier
             .animateContentSize()

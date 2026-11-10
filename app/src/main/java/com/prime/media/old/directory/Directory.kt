@@ -57,9 +57,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.prime.media.common.MediaLayoutPreferences
-import com.prime.media.common.MediaLayoutToggleButton
-import com.prime.media.common.MediaViewControlsDialog
 import com.prime.media.common.MediaViewMode
+import com.prime.media.common.ViewOptionsButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -241,31 +241,17 @@ private fun <T : Any> Toolbar(
                 contentDescription = null,
                 enabled = true
             )
-            // View & Layout Controls
-            var showLayoutDialog by remember { mutableStateOf(false) }
-            var currentLayoutMode by remember { mutableStateOf(MediaLayoutPreferences.currentMode) }
-            var currentThumbSize by remember { mutableFloatStateOf(MediaLayoutPreferences.currentThumbnailSize) }
+            // Unified View Options Button
+            val context = LocalContext.current
+            var currentLayoutMode by remember { mutableStateOf(MediaLayoutPreferences.getPersistedMode(context)) }
 
-            MediaLayoutToggleButton(
+            ViewOptionsButton(
                 currentMode = currentLayoutMode,
-                onClick = { showLayoutDialog = true }
+                onModeChange = {
+                    currentLayoutMode = it
+                    MediaLayoutPreferences.persistMode(context, it)
+                }
             )
-
-            if (showLayoutDialog) {
-                MediaViewControlsDialog(
-                    currentMode = currentLayoutMode,
-                    thumbnailSizeDp = currentThumbSize,
-                    onModeSelect = {
-                        currentLayoutMode = it
-                        MediaLayoutPreferences.currentMode = it
-                    },
-                    onThumbnailSizeChange = {
-                        currentThumbSize = it
-                        MediaLayoutPreferences.currentThumbnailSize = it
-                    },
-                    onDismissRequest = { showLayoutDialog = false }
-                )
-            }
 
             // SortBy
             var showOrderMenu by remember { mutableStateOf(false) }
@@ -805,7 +791,7 @@ fun <T : Any> Directory(
             }
         },
         content = {
-            val layoutMode = MediaLayoutPreferences.currentMode
+            val layoutMode = MediaLayoutPreferences.getPersistedMode(LocalContext.current)
             val effectiveCells = if (layoutMode.isGrid) GridCells.Fixed(layoutMode.columns) else cells
             List(
                 resolver = viewModel,
