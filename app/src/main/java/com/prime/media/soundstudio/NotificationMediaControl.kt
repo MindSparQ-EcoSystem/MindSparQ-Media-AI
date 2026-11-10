@@ -4,6 +4,7 @@
 package com.prime.media.soundstudio
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -43,8 +45,12 @@ fun NotificationControlsSection(
     val colors = AppTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        backgroundColor = colors.background(1.dp),
+        shape = RoundedCornerShape(16.dp),
+        backgroundColor = if (colors.isLight) colors.background(1.dp) else Color(0xFF1C1530),
+        border = BorderStroke(
+            1.dp,
+            if (colors.isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.22f)
+        ),
         elevation = 2.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

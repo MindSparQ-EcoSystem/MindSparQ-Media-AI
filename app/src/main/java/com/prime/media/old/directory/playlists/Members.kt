@@ -135,10 +135,7 @@ class MembersViewModel(
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 
     override fun toggleViewType() {
-        // we only currently support single viewType. Maybe in future might support more.
-        viewModelScope.launch {
-            toaster.showToast("Toggle not implemented yet.", "ViewType")
-        }
+        // Managed reactively by Media View & Layout Controls
     }
 
     /**

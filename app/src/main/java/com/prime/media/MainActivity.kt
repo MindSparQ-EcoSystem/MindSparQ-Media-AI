@@ -488,101 +488,11 @@ class MainActivity :
     }
 
     override fun showPromoToast(code: Int) {
-        lifecycleScope.launch { showPromoToast(code, 0) }
+        // Ads and promotional toasts are permanently removed in MindSparQ Media AI
     }
 
-    /**
-     * Displays a promotional toast based on the given [index].
-     *
-     * - `-1` → "What's New" message.
-     * - `0..999` → In-app purchase promotions (skips purchased/unavailable/freemium items).
-     * - `1000..1999` → Featured apps promotion (skips already installed apps).
-     *
-     * @param index Position determining which promo to show.
-     * @param delay Optional delay before showing the toast (ms).
-     */
     private suspend fun showPromoToast(index: Int, delay: Long = 0) {
-        if (delay > 0) delay(delay)
-        // Case 0 → Show "What's New" toast
-        if (index == -1) {
-            showToast(
-                resources.getText2(R.string.what_s_new_latest),
-                priority = Toast.PRIORITY_CRITICAL
-            )
-            return
-        }
-        var currentIndex = index
-        var attempts = 0
-        while (attempts++ < 30) {
-            when (currentIndex) {
-                // Case → In-app purchase promotions
-                in 0..999 -> {
-                    val ids = Registry.FEATURED_IAPs
-                    val id = ids[currentIndex % ids.size]
-                    Log.d(TAG, "showPromoToast: IAP: $id")
-                    // Retrieve purchase info; if missing, skip to next promo
-                    val (info, purchase) = paymaster[id] ?: run {
-                        currentIndex++   // skip to next promo
-                        continue
-                    }
-
-                    // Skip if purchased, not purchasable, or freemium
-                    if (purchase.purchased || !info.isPurchasable || info.isFreemium) {
-                        currentIndex++
-                        continue
-                    }
-                    // Show toast with item description and action
-                    val result = toastHostState.showToast(
-                        info.richDesc,
-                        getText(info.action),
-                        priority = Toast.PRIORITY_CRITICAL,
-                        icon = Icons.Outlined.HotelClass
-                    )
-
-                    if (result == Toast.ACTION_PERFORMED) {
-                        initiatePurchaseFlow(id)
-                    }
-                    return
-
-                }
-                // Case → Featured apps promotions
-                in 1000..1999 -> {
-                    Log.d(TAG, "showPromoToast Featured apps removed: $index")
-                    return
-                    val apps = Registry.featuredApps
-                    // we only promote audiofy here.
-                    val (name, _, pkg) = apps[/*currentIndex % apps.size*/0]
-
-                    // Check if app is already installed
-                    val isInstalled = if (AppConfig.isQueryingAppPackagesAllowed)
-                        runCatching(TAG) { packageManager.getPackageInfo(pkg, 0) } != null
-                    else true
-                    Log.d(TAG, "showPromoToast: App: $name  isInstalled: $isInstalled")
-                    // Skip to next promo if app is installed
-                    if (isInstalled) {
-                        currentIndex++
-                        continue
-                    }
-                    // Show toast promoting new app
-                    val result = toastHostState.showToast(
-                        message = resources.getText2(R.string.msg_promotion_new_app_s, name),
-                        icon = Icons.Outlined.GetApp,
-                        priority = Toast.PRIORITY_CRITICAL,
-                        action = resources.getText2(R.string.get),
-                    )
-
-                    if (result == Toast.ACTION_PERFORMED)
-                        launchAppStore(pkg)
-                    return
-                }
-                // Case → Tip of the day (stub)
-                // Fallback → Not implemented beyond defined ranges
-                else -> {
-                    Log.d(TAG, "showPromoToast NotImplemented: $index")
-                    return
-                }
-            }
-        }
+        // Ads and promotional toasts are permanently removed in MindSparQ Media AI
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -623,90 +533,19 @@ class MainActivity :
                 delay(1000)
                 onNewIntent(intent)
             }
-            // show promo message
-            // update the state of variables dependent on payment master.
-            // Observe active purchases and prompt the user to install any purchased dynamic features.
+            // Update the state of variables dependent on payment master.
             paymaster.purchases.onEachItem { purchase ->
                 // Skip if the purchase is not purchased
                 if (!purchase.purchased) return@onEachItem
                 // Update the isAdFreeVersion flag
                 if (purchase.id == BuildConfig.IAP_NO_ADS) {
                     isAdFreeVersion = purchase.purchased
-                    return@onEachItem
                 }
-                val details = paymaster.details.value.find { it.id == purchase.id }
-                // Skip if product details are unavailable or the product is not a dynamic feature
-                if (details == null || !details.isDynamicFeature) return@onEachItem
-                // Skip if the dynamic feature is already installed
-                if (isInstalled(details.dynamicModuleName)) return@onEachItem
-                // Prompt the user to install the dynamic feature
-                val response = toastHostState.showToast(
-                    resources.getText2(
-                        id = R.string.msg_install_dynamic_module_ss,
-                        details.title
-                    ),
-                    priority = Toast.PRIORITY_HIGH,
-                    action = resources.getText2(R.string.install)
-                )
-                if (response == Toast.ACTION_PERFORMED)
-                    initiateFeatureInstall(details.dynamicFeatureRequest)
             }.launchIn(lifecycleScope)
-            // In MindSparQ Media AI, no third party ad tracking or telemetry is present.
-            lifecycleScope.launch {
 
-                // Show "What's New" message if the app version has changed
-                val versionCode = BuildConfig.VERSION_CODE
-                val savedVersionCode = preferences(KEY_APP_VERSION_CODE)
-                if (savedVersionCode != versionCode) {
-                    preferences[KEY_APP_VERSION_CODE] = versionCode
-                    showPromoToast(-1, 10_000) // What's new
-                    return@launch
-                }
-                // check if app is installed from market other than playstore.
-                if(!isInstalledFromPlayStore && isPlayStoreAvailable()){
-                    val res = toastHostState.showToast(
-                        resources.getText2(R.string.msg_playstore_encouragement),
-                        priority = Toast.PRIORITY_HIGH,
-                        icon = Icons.Outlined.Store,
-                        action = resources.getString(R.string.get)
-                    )
-                    if (res == Toast.ACTION_PERFORMED)
-                        if (Build.VERSION.SDK_INT >= 28) // ask to install one-player
-                            launchAppStore("com.googol.android.apps.oneplayer")
-                        else
-                            launchAppStore() // else this app.
-                    return@launch
-                }
-                // Promotional messages are displayed only after the app has been launched
-                // more than 5 times (MIN_LAUNCHES_BEFORE_REVIEW).
-                // This ensures that users have had a chance to familiarize themselves with the app
-                // before being presented with these messages.
-                val counter = preferences(Registry.KEY_LAUNCH_COUNTER) ?: 0
-                if (counter < MIN_LAUNCHES_BEFORE_REVIEW)
-                    return@launch
-                val newCounter = counter - /*MIN_LAUNCHES_BEFORE_REVIEW*/ 2 /*skips*/
-                val interval = PROMO_SKIP_LAUNCHES
-                if (interval == 0 || newCounter % interval == 0) {
-                    // Determine promo category and index.
-                    //
-                    // Formula:
-                    //   index = (category * 1000) + promoInvocationCount
-                    //
-                    // Breakdown:
-                    //   • category = promoInvocationCount % 3
-                    //       - 0 → In-app purchase promos
-                    //       - 1 → Featured app promos
-                    //       - 2 → Tip of the day promos
-                    //
-                    //   • promoInvocationCount → app launch counter, used to vary the specific item
-                    //                             within a category (ensures rotation and avoids repeats).
-                    val category = counter % 2
-                    val index = (category * 1000) + (counter / 2) % 1000
-                    Log.d(TAG, "onCreate: category: $category index: $index")
-                    showPromoToast(index, 5_000)
-                }
-
-            }
+            // In MindSparQ Media AI, no promotional toasts, ads, or third party tracking are present.
+            val versionCode = BuildConfig.VERSION_CODE
+            preferences[KEY_APP_VERSION_CODE] = versionCode
         }
         // Set up the window
         // Window settings are likely handled in AppTheme already, but we ensure it here.

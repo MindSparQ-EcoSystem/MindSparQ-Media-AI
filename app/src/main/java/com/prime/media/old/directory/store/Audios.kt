@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,8 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import androidx.compose.ui.text.style.TextOverflow
+import com.prime.media.common.MediaLayoutPreferences
 import com.prime.media.R
 import com.prime.media.old.common.Artwork
 import com.prime.media.old.common.LocalNavController
@@ -117,10 +120,7 @@ class AudiosViewModel  (
     val playlists = repository.playlists
 
     override fun toggleViewType() {
-        // we only currently support single viewType. Maybe in future might support more.
-        viewModelScope.launch {
-            toaster.showToast("ViewType\nToggle not implemented/supported yet.")
-        }
+        // Managed reactively by Media View & Layout Controls
     }
 
     override val actions: List<Action> =
@@ -673,6 +673,8 @@ private fun Audio(
     favourite: Boolean = false,
     onAction: (Action) -> Unit,
     enabled: Boolean = true,
+    artworkSize: androidx.compose.ui.unit.Dp = ARTWORK_SIZE,
+    verticalPadding: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     ListTile(
         color = if (checked) LocalContentColor.current.copy(0.16f) else Color.Transparent,
@@ -686,7 +688,7 @@ private fun Audio(
         },
         subtitle = { Label(text = value.artist) },
         overline = { Label(text = value.album) },
-        modifier = modifier,
+        modifier = modifier.padding(vertical = verticalPadding),
         headline = {
             Label(
                 text = value.name,
@@ -705,10 +707,69 @@ private fun Audio(
                     .scale(0.8f)
                     .shadow(E.low, shape = CircleShape)
                     .background(AppTheme.colors.background(1.dp))
-                    .size(ARTWORK_SIZE),
+                    .size(artworkSize),
             )
         },
     )
+}
+
+/**
+ * Modern Grid card for [Audio] items.
+ */
+@Composable
+private fun AudioGridCard(
+    value: Audio,
+    actions: List<Action>,
+    modifier: Modifier = Modifier,
+    checked: Boolean = false,
+    favourite: Boolean = false,
+    onAction: (Action) -> Unit,
+    thumbnailSize: androidx.compose.ui.unit.Dp = 120.dp
+) {
+    val colors = AppTheme.colors
+    Card(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        backgroundColor = if (checked) colors.accent.copy(alpha = 0.25f) else (if (colors.isLight) colors.background(1.dp) else Color(0xFF1C1530)),
+        border = BorderStroke(
+            1.dp,
+            if (checked) colors.accent else (if (colors.isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.2f))
+        ),
+        elevation = 2.dp,
+        modifier = modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(thumbnailSize)
+            ) {
+                Artwork(
+                    data = value.albumUri,
+                    fallback = painterResource(id = R.drawable.default_art),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Column(modifier = Modifier.padding(8.dp)) {
+                Text(
+                    text = value.name,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = colors.onBackground
+                )
+                Text(
+                    text = value.artist,
+                    fontSize = 11.sp,
+                    color = colors.onBackground.copy(alpha = 0.65f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -783,36 +844,50 @@ fun Audios(viewModel: AudiosViewModel) {
             }
         )
 
-        // actual content
-        Audio(
-            value = audio,
-            actions = viewModel.actions,
-            favourite = favourite,
-            checked = checked,
-            enabled = selected.isEmpty(),
-            // TODO: need to update focus state on interaction.
-            onAction = { viewModel.focused = "${audio.id}"; onPerformAction(it) },
-            modifier = Modifier
-                .animateContentSize()
-               // .animateItemPlacement()
-                .combinedClickable(
-                    onClick = {
-                        when {
-                            selected.isNotEmpty() -> viewModel.select("${audio.id}")
-                            // change focused to current.
-                            // !focused -> viewModel.focused = "${audio.id}"
-                            // cause the playlist to start playing from current track.
-                            else -> {
-                                viewModel.focused = "${audio.id}"
-                                viewModel.play(false)
-                            }
+        // Layout-aware audio item rendering
+        val layoutMode = MediaLayoutPreferences.currentMode
+        val thumbSize = MediaLayoutPreferences.currentThumbnailSize
+
+        val clickModifier = Modifier
+            .animateContentSize()
+            .combinedClickable(
+                onClick = {
+                    when {
+                        selected.isNotEmpty() -> viewModel.select("${audio.id}")
+                        else -> {
+                            viewModel.focused = "${audio.id}"
+                            viewModel.play(false)
                         }
-                    },
-                    onLongClick = {
-                        viewModel.select("${audio.id}")
                     }
-                )
-                .padding(horizontal = ContentPadding.medium)
-        )
+                },
+                onLongClick = {
+                    viewModel.select("${audio.id}")
+                }
+            )
+            .padding(horizontal = ContentPadding.medium)
+
+        if (layoutMode.isGrid) {
+            AudioGridCard(
+                value = audio,
+                actions = viewModel.actions,
+                favourite = favourite,
+                checked = checked,
+                onAction = { viewModel.focused = "${audio.id}"; onPerformAction(it) },
+                thumbnailSize = thumbSize.dp,
+                modifier = clickModifier
+            )
+        } else {
+            Audio(
+                value = audio,
+                actions = viewModel.actions,
+                favourite = favourite,
+                checked = checked,
+                enabled = selected.isEmpty(),
+                onAction = { viewModel.focused = "${audio.id}"; onPerformAction(it) },
+                artworkSize = thumbSize.dp,
+                verticalPadding = layoutMode.itemPaddingVerticalDp.dp,
+                modifier = clickModifier
+            )
+        }
     }
 }

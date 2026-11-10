@@ -13,6 +13,7 @@ import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,10 +57,17 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.RepeatOne
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import com.zs.core_ui.adaptive.contentInsets
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -65,8 +75,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -233,8 +241,26 @@ fun SoundStudio(viewModel: SoundStudioViewModel) {
             onLimiterToggle = { viewModel.setLimiterEnabled(it) }
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        // Protect against bottom navigation bar overlap
+        val inAppNavBarInsets = WindowInsets.contentInsets.asPaddingValues()
+        Spacer(modifier = Modifier.padding(inAppNavBarInsets))
+        Spacer(modifier = Modifier.height(100.dp))
     }
+}
+
+@Composable
+private fun studioCardBackground(): Color {
+    val colors = AppTheme.colors
+    return if (colors.isLight) colors.background(1.dp) else Color(0xFF1C1530)
+}
+
+@Composable
+private fun studioCardBorder(): BorderStroke {
+    val colors = AppTheme.colors
+    return BorderStroke(
+        1.dp,
+        if (colors.isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.22f)
+    )
 }
 
 @Composable
@@ -270,7 +296,8 @@ private fun NowPlayingCard(
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = colors.background(1.dp),
+        backgroundColor = studioCardBackground(),
+        border = studioCardBorder(),
         elevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -413,15 +440,57 @@ private fun NowPlayingCard(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextActionButton(
-                        text = if (playback.shuffle) "Shuffle on" else "Shuffle",
-                        selected = playback.shuffle,
-                        onClick = onToggleShuffle
-                    )
-                    IconButton(onClick = onSkipPrevious) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous track")
+                    // Shuffle Icon Button
+                    IconButton(
+                        onClick = onToggleShuffle,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (playback.shuffle) colors.accent.copy(alpha = 0.22f)
+                                else if (colors.isLight) colors.onBackground.copy(alpha = 0.06f)
+                                else Color(0xFF281E45)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shuffle,
+                            contentDescription = "Shuffle",
+                            tint = if (playback.shuffle) colors.accent else colors.onBackground.copy(alpha = 0.65f),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    IconButton(onClick = onTogglePlayback, modifier = Modifier.size(52.dp)) {
+
+                    // Skip Previous
+                    IconButton(
+                        onClick = onSkipPrevious,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (colors.isLight) colors.onBackground.copy(alpha = 0.06f) else Color(0xFF281E45)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SkipPrevious,
+                            contentDescription = "Previous track",
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    // Play / Pause Toggle
+                    IconButton(
+                        onClick = onTogglePlayback,
+                        modifier = Modifier
+                            .size(54.dp)
+                            .shadow(6.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(colors.accent, colors.accent.copy(alpha = 0.82f))
+                                )
+                            )
+                    ) {
                         Icon(
                             imageVector = if (playback.playing) {
                                 Icons.Filled.Pause
@@ -429,22 +498,52 @@ private fun NowPlayingCard(
                                 Icons.Filled.PlayArrow
                             },
                             contentDescription = if (playback.playing) "Pause" else "Play",
-                            modifier = Modifier.size(34.dp),
-                            tint = colors.accent
+                            modifier = Modifier.size(32.dp),
+                            tint = colors.onAccent
                         )
                     }
-                    IconButton(onClick = onSkipNext) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = "Next track")
+
+                    // Skip Next
+                    IconButton(
+                        onClick = onSkipNext,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (colors.isLight) colors.onBackground.copy(alpha = 0.06f) else Color(0xFF281E45)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SkipNext,
+                            contentDescription = "Next track",
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
-                    TextActionButton(
-                        text = when (playback.repeatMode) {
-                            PlaybackController.REPEAT_MODE_ONE -> "Repeat one"
-                            PlaybackController.REPEAT_MODE_ALL -> "Repeat all"
-                            else -> "Repeat off"
-                        },
-                        selected = playback.repeatMode != PlaybackController.REPEAT_MODE_OFF,
-                        onClick = onCycleRepeat
-                    )
+
+                    // Repeat Icon Button
+                    IconButton(
+                        onClick = onCycleRepeat,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (playback.repeatMode != PlaybackController.REPEAT_MODE_OFF) colors.accent.copy(alpha = 0.22f)
+                                else if (colors.isLight) colors.onBackground.copy(alpha = 0.06f)
+                                else Color(0xFF281E45)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (playback.repeatMode == PlaybackController.REPEAT_MODE_ONE) {
+                                Icons.Outlined.RepeatOne
+                            } else {
+                                Icons.Outlined.Repeat
+                            },
+                            contentDescription = "Repeat mode",
+                            tint = if (playback.repeatMode != PlaybackController.REPEAT_MODE_OFF) colors.accent else colors.onBackground.copy(alpha = 0.65f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -452,29 +551,12 @@ private fun NowPlayingCard(
 }
 
 @Composable
-private fun TextActionButton(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = AppTheme.colors
-    Text(
-        text = text,
-        fontSize = 10.sp,
-        color = if (selected) colors.accent else colors.onBackground.copy(alpha = 0.65f),
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp)
-    )
-}
-
-@Composable
 private fun AudioSpectrumCard(fft: FloatArray, isEnabled: Boolean) {
     val colors = AppTheme.colors
     Card(
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = colors.background(1.dp),
+        backgroundColor = studioCardBackground(),
+        border = studioCardBorder(),
         elevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -560,15 +642,25 @@ private fun PresetSelectorRow(
     ) {
         SoundPreset.values().forEach { preset ->
             val isSelected = preset == currentPreset
+            val chipBg = if (isSelected) {
+                colors.accent
+            } else {
+                if (colors.isLight) Color(0xFFECE6FB) else Color(0xFF281E45)
+            }
+            val chipBorder = if (isSelected) {
+                colors.accent
+            } else {
+                if (colors.isLight) colors.onBackground.copy(alpha = 0.12f) else colors.accent.copy(alpha = 0.28f)
+            }
+            val chipTextColor = if (isSelected) colors.onAccent else colors.onBackground
+
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        if (isSelected) colors.accent else colors.background(2.dp)
-                    )
+                    .background(chipBg)
                     .border(
                         width = 1.dp,
-                        color = if (isSelected) colors.accent else colors.onBackground.copy(alpha = 0.1f),
+                        color = chipBorder,
                         shape = RoundedCornerShape(20.dp)
                     )
                     .clickable { onSelect(preset) }
@@ -577,8 +669,8 @@ private fun PresetSelectorRow(
                 Text(
                     text = preset.title,
                     fontSize = 12.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) colors.onAccent else colors.onBackground
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = chipTextColor
                 )
             }
         }
@@ -596,7 +688,8 @@ private fun TenBandEqualizerSection(
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = colors.background(1.dp),
+        backgroundColor = studioCardBackground(),
+        border = studioCardBorder(),
         elevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -686,7 +779,8 @@ private fun SoundEnhancementsSection(
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        backgroundColor = colors.background(1.dp),
+        backgroundColor = studioCardBackground(),
+        border = studioCardBorder(),
         elevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {

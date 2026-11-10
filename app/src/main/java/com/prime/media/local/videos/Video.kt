@@ -23,11 +23,20 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Card
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -50,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.prime.media.R
@@ -76,14 +86,16 @@ private val ITEM_PADDING = PaddingValues(horizontal = 0.dp, vertical = CP.medium
 private val THUMBNAIL_SIZE = DpSize(128.dp, 72.dp)
 
 /**
- * Represents the [Video] list item.
+ * Represents the [Video] list item with dynamic thumbnail sizing and density padding.
  */
 @Composable
 fun Video(
     value: Video,
     actions: List<Action>,
     onAction: (action: Action?, value: Video) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    thumbnailSize: DpSize = THUMBNAIL_SIZE,
+    verticalPadding: Dp = CP.medium
 ) {
     ListTile(
         // Title
@@ -102,7 +114,7 @@ fun Video(
                 overflow = TextOverflow.StartEllipsis,
                 maxLines = 1,
                 style = AppTheme.typography.caption,
-                modifier = Modifier.padding(vertical = CP.small),
+                modifier = Modifier.padding(vertical = (verticalPadding / 3).coerceAtLeast(1.dp)),
                 color = LocalContentColor.current.copy(ContentAlpha.medium)
             )
         },
@@ -131,13 +143,13 @@ fun Video(
             .clip(AppTheme.shapes.small)
             .clickable { onAction(null, value) }
             .then(modifier),
-        padding = ITEM_PADDING,
+        padding = PaddingValues(horizontal = 0.dp, vertical = verticalPadding),
         leading = {
             // Thumbnail
             Box(
                 modifier = Modifier
                     .clip(AppTheme.shapes.compact)
-                    .size(THUMBNAIL_SIZE),
+                    .size(thumbnailSize),
                 content = {
                     // Thumbnail
                     Image(
@@ -151,9 +163,9 @@ fun Video(
                     Label(
                         " ${android.text.format.DateUtils.formatElapsedTime(value.duration / 1000)} ",
                         modifier = Modifier
-                            .padding(end = CP.small, bottom = CP.small)
-                            .background(Color.Black.copy(0.36f), AppTheme.shapes.small)
-                            .padding(1.dp)
+                            .padding(end = 4.dp, bottom = 4.dp)
+                            .background(Color.Black.copy(0.65f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
                             .align(Alignment.BottomEnd),
                         color = Color.SignalWhite,
                         style = AppTheme.typography.caption2,
@@ -197,4 +209,111 @@ fun Video(
             }
         }
     )
+}
+
+/**
+ * Grid arrangement card for [Video] items with top artwork and bottom metadata.
+ */
+@Composable
+fun VideoGridCard(
+    value: Video,
+    actions: List<Action>,
+    onAction: (action: Action?, value: Video) -> Unit,
+    modifier: Modifier = Modifier,
+    thumbnailHeight: Dp = 110.dp
+) {
+    val colors = AppTheme.colors
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        backgroundColor = if (colors.isLight) colors.background(1.dp) else Color(0xFF1C1530),
+        border = BorderStroke(
+            1.dp,
+            if (colors.isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.2f)
+        ),
+        elevation = 2.dp,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onAction(null, value) }
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(thumbnailHeight)
+            ) {
+                Image(
+                    AsyncPainter(value.contentUri),
+                    contentDescription = value.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Label(
+                    " ${android.text.format.DateUtils.formatElapsedTime(value.duration / 1000)} ",
+                    modifier = Modifier
+                        .padding(end = 4.dp, bottom = 4.dp)
+                        .background(Color.Black.copy(0.68f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .align(Alignment.BottomEnd),
+                    color = Color.SignalWhite,
+                    style = AppTheme.typography.caption2,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Column(modifier = Modifier.padding(8.dp)) {
+                Text(
+                    text = value.name,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = AppTheme.typography.bodyMedium,
+                    color = colors.onBackground
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val ctx = LocalContext.current
+                    Text(
+                        text = Formatter.formatShortFileSize(ctx, value.size) + " · ${value.height}p",
+                        style = AppTheme.typography.caption2,
+                        color = colors.onBackground.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    var expanded by remember { mutableStateOf(false) }
+                    IconButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = "more",
+                            modifier = Modifier.size(16.dp),
+                            tint = colors.onBackground
+                        )
+                        DropDownMenu2(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            shape = AppTheme.shapes.compact,
+                            content = {
+                                actions.forEach { action ->
+                                    DropDownMenuItem(
+                                        title = textResource(action.label),
+                                        icon = rememberVectorPainter(action.icon!!),
+                                        enabled = action.enabled,
+                                        onClick = {
+                                            onAction(action, value)
+                                            expanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

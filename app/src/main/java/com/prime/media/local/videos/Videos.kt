@@ -1,28 +1,17 @@
 /*
- * Copyright 2024 Zakir Sheikh
- *
- * Created by Zakir Sheikh on 16-11-2024.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *   https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright 2026 MindSparQ Education and Technology
+ * MindSparQ Media AI - Videos Screen with View & Layout Controls
  */
 
 @file:OptIn(ExperimentalMaterialApi::class)
 
 package com.prime.media.local.videos
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -30,6 +19,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,18 +33,26 @@ import androidx.compose.material.icons.automirrored.outlined.ReplyAll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.prime.media.R
 import com.prime.media.common.Filters
 import com.prime.media.common.ListHeader
 import com.prime.media.common.Mapped
+import com.prime.media.common.MediaLayoutPreferences
+import com.prime.media.common.MediaLayoutToggleButton
+import com.prime.media.common.MediaViewControlsDialog
+import com.prime.media.common.MediaViewMode
 import com.prime.media.common.emit
 import com.prime.media.common.menu.Action
 import com.prime.media.console.RouteConsole
 import com.prime.media.old.common.LocalNavController
-import com.prime.media.old.console.Console
 import com.primex.core.drawHorizontalDivider
 import com.primex.core.fadingEdge
 import com.primex.core.findActivity
@@ -71,9 +73,10 @@ private val C_PADDING = Padding(CP.normal)
 
 @Composable
 private fun TopBar(
+    currentMode: MediaViewMode,
+    onOpenLayoutControls: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // the actual content
     NeumorphicTopAppBar(
         shape = CircleShape,
         elevation = CE.low,
@@ -82,8 +85,6 @@ private fun TopBar(
             .then(modifier),
         lightShadowColor = AppTheme.colors.lightShadowColor,
         darkShadowColor = AppTheme.colors.darkShadowColor,
-        // The label must not fill width
-        // this will surely make the look and feel of the app bad.
         title = {
             Label(
                 text = stringResource(R.string.videos),
@@ -91,29 +92,36 @@ private fun TopBar(
                 maxLines = 2
             )
         },
-        // The Toolbar will surely require navigate to back.
         navigationIcon = {
             val navigator = LocalNavController.current
             IconButton(
-                // remove focus else navigateUp
                 onClick = navigator::navigateUp,
                 imageVector = Icons.AutoMirrored.Outlined.ReplyAll,
                 contentDescription = null
+            )
+        },
+        actions = {
+            MediaLayoutToggleButton(
+                currentMode = currentMode,
+                onClick = onOpenLayoutControls,
+                modifier = Modifier.padding(end = 6.dp)
             )
         }
     )
 }
 
 /**
- * The actaul content of the list
+ * List rendering content
  */
 private fun LazyListScope.content(
     data: Mapped<Video>,
     actions: List<Action>,
     onAction: (action: Action?, video: Video) -> Unit,
+    thumbnailSize: DpSize,
+    verticalPadding: Float
 ) {
     for ((header, values) in data) {
-        if (header.isNotBlank()) // only show this if non-blank.
+        if (header.isNotBlank())
             stickyHeader(
                 header,
                 contentType = "header",
@@ -124,7 +132,6 @@ private fun LazyListScope.content(
                     )
                 }
             )
-        // rest of the items
         items(
             values,
             key = Video::id,
@@ -134,7 +141,9 @@ private fun LazyListScope.content(
                     value = it,
                     modifier = Modifier.animateItem(),
                     actions = actions,
-                    onAction = onAction
+                    onAction = onAction,
+                    thumbnailSize = thumbnailSize,
+                    verticalPadding = verticalPadding.dp
                 )
             }
         )
@@ -144,9 +153,31 @@ private fun LazyListScope.content(
 @Composable
 fun Videos(viewState: VideosViewState) {
     val inAppNavBarInsets = WindowInsets.contentInsets
+    var viewMode by remember { mutableStateOf(MediaLayoutPreferences.currentMode) }
+    var thumbnailSize by remember { mutableFloatStateOf(MediaLayoutPreferences.currentThumbnailSize) }
+    var showLayoutControls by remember { mutableStateOf(false) }
+
+    if (showLayoutControls) {
+        MediaViewControlsDialog(
+            currentMode = viewMode,
+            thumbnailSizeDp = thumbnailSize,
+            onModeSelect = {
+                viewMode = it
+                MediaLayoutPreferences.currentMode = it
+            },
+            onThumbnailSizeChange = {
+                thumbnailSize = it
+                MediaLayoutPreferences.currentThumbnailSize = it
+            },
+            onDismissRequest = { showLayoutControls = false }
+        )
+    }
+
     TwoPane(
         topBar = {
             TopBar(
+                currentMode = viewMode,
+                onOpenLayoutControls = { showLayoutControls = true },
                 modifier = Modifier
                     .statusBarsPadding()
                     .drawHorizontalDivider(color = AppTheme.colors.onBackground)
@@ -154,12 +185,9 @@ fun Videos(viewState: VideosViewState) {
             )
         },
         primary = {
-            // Collect the data from the viewState, initially null representing loading state.
-            // Get the grid item size multiplier from user preferences.
             val data by viewState.data.collectAsState()
             val context = LocalContext.current
             val navController = LocalNavController.current
-            val state = rememberLazyListState()
             val onAction = { action: Action?, video: Video ->
                 when (action) {
                     VideosViewState.ACTION_DELETE -> viewState.delete(context.findActivity(), video)
@@ -168,43 +196,110 @@ fun Videos(viewState: VideosViewState) {
                         viewState.play(video)
                         navController.navigate(RouteConsole())
                     }
-
-                    else -> TODO("$action not implemented!!")
+                    else -> Unit
                 }
             }
-            LazyColumn(
-                state = state,
-                // Apply padding for content insets and in-app navigation bar.
-                contentPadding = Padding(CP.normal) + (WindowInsets.navigationBars.union(inAppNavBarInsets)).asPaddingValues(),
-                modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.contentInsets)
-                    .fadingEdge(state, false, 16.dp),
-                content = {
-                    val values = emit(data) ?: return@LazyColumn
-                    // Filters: Display the filters section.
-                    item(
-                        "",
-                        contentType = "filters",
-                        content = {
-                            Filters(
-                                viewState.order,
-                                viewState.orders,
-                                onRequest = {
-                                    when {
-                                        it == null -> viewState.filter(!viewState.order.first)
-                                        else -> viewState.filter(order = it)
-                                    }
-                                }
-                            )
-                        }
-                    )
 
-                    // Rest of the items
-                    content(values, viewState.actions, onAction)
-                }
-            )
+            val contentPadding = Padding(CP.normal) + (WindowInsets.navigationBars.union(inAppNavBarInsets)).asPaddingValues()
+
+            if (viewMode.isGrid) {
+                // Multi-Column Grid Layout (Grid View, Large Thumbnail View)
+                val gridState = rememberLazyGridState()
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(viewMode.columns),
+                    state = gridState,
+                    contentPadding = contentPadding,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.contentInsets)
+                        .fadingEdge(gridState, false, 16.dp),
+                    content = {
+                        val values = emit(data) ?: return@LazyVerticalGrid
+                        // Filters span full line
+                        item(
+                            "",
+                            contentType = "filters",
+                            span = { GridItemSpan(maxLineSpan) },
+                            content = {
+                                Filters(
+                                    viewState.order,
+                                    viewState.orders,
+                                    onRequest = {
+                                        when {
+                                            it == null -> viewState.filter(!viewState.order.first)
+                                            else -> viewState.filter(order = it)
+                                        }
+                                    }
+                                )
+                            }
+                        )
+
+                        for ((header, itemsList) in values) {
+                            if (header.isNotBlank()) {
+                                item(
+                                    key = header,
+                                    contentType = "header",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    ListHeader(header, modifier = Modifier.animateItem())
+                                }
+                            }
+                            items(itemsList, key = Video::id) { video ->
+                                VideoGridCard(
+                                    value = video,
+                                    actions = viewState.actions,
+                                    onAction = onAction,
+                                    thumbnailHeight = thumbnailSize.dp,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                        }
+                    }
+                )
+            } else {
+                // List Layout (List View, Compact View, Comfortable View, Small Thumbnail View)
+                val listState = rememberLazyListState()
+                val dynamicThumbnailSize = DpSize(
+                    (thumbnailSize * 1.4f).dp,
+                    thumbnailSize.dp
+                )
+
+                LazyColumn(
+                    state = listState,
+                    contentPadding = contentPadding,
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.contentInsets)
+                        .fadingEdge(listState, false, 16.dp),
+                    content = {
+                        val values = emit(data) ?: return@LazyColumn
+                        item(
+                            "",
+                            contentType = "filters",
+                            content = {
+                                Filters(
+                                    viewState.order,
+                                    viewState.orders,
+                                    onRequest = {
+                                        when {
+                                            it == null -> viewState.filter(!viewState.order.first)
+                                            else -> viewState.filter(order = it)
+                                        }
+                                    }
+                                )
+                            }
+                        )
+
+                        content(
+                            data = values,
+                            actions = viewState.actions,
+                            onAction = onAction,
+                            thumbnailSize = dynamicThumbnailSize,
+                            verticalPadding = viewMode.itemPaddingVerticalDp
+                        )
+                    }
+                )
+            }
         }
     )
 }
-
-

@@ -35,7 +35,6 @@ import com.prime.media.old.impl.SystemDelegate
 import com.prime.media.old.impl.TagEditorViewModel
 import com.prime.media.soundstudio.AudioEngine
 import com.prime.media.soundstudio.SoundStudioViewModel
-import com.prime.media.aistudio.AIStudioViewModel
 import com.prime.media.common.AppConfig
 import com.prime.media.common.Registry
 import com.primex.preferences.Preferences
@@ -97,7 +96,6 @@ private val KoinAppModules = module {
     factory { androidContext().contentResolver }
     // ViewModels
     viewModelOf(::SoundStudioViewModel)
-    viewModelOf(::AIStudioViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::VideosViewModel)
     viewModelOf(::MembersViewModel) // remove this later

@@ -71,11 +71,7 @@ import com.prime.media.impl.PlaylistsViewModel
 import com.prime.media.soundstudio.RouteSoundStudio
 import com.prime.media.soundstudio.SoundStudio
 import com.prime.media.soundstudio.SoundStudioViewModel
-import com.prime.media.aistudio.RouteAIStudio
-import com.prime.media.aistudio.AIStudio
-import com.prime.media.aistudio.AIStudioViewModel
 import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Settings
 import com.prime.media.impl.SettingsViewModel
 import com.prime.media.impl.VideosViewModel
@@ -348,11 +344,6 @@ private val navGraphBuilder: NavGraphBuilder.() -> Unit = {
         val viewModel = koinViewModel<SoundStudioViewModel>()
         SoundStudio(viewModel)
     }
-    // AI Studio
-    composable(RouteAIStudio) {
-        val viewModel = koinViewModel<AIStudioViewModel>()
-        AIStudio(viewModel)
-    }
 }
 
 private val BottomNavShape = TopConcaveShape(radius = 20.dp)
@@ -435,16 +426,6 @@ private fun NavigationBar(
             icon = { Icon(imageVector = Icons.Outlined.GraphicEq, contentDescription = null) },
             checked = route == RouteSoundStudio(),
             onClick = { navController.toRoute(RouteSoundStudio()); facade.initiateReviewFlow() },
-            typeRail = typeRail,
-            colors = colors
-        )
-
-        // AI Studio
-        NavItem(
-            label = { Label(text = "AI Studio") },
-            icon = { Icon(imageVector = Icons.Outlined.AutoAwesome, contentDescription = null) },
-            checked = route == RouteAIStudio(),
-            onClick = { navController.toRoute(RouteAIStudio()); facade.initiateReviewFlow() },
             typeRail = typeRail,
             colors = colors
         )
@@ -537,7 +518,6 @@ private val DOMAINS_REQUIRING_NAV_BAR =
         RouteLibrary(),
         RouteVideos(),
         RouteSoundStudio(),
-        RouteAIStudio(),
         RouteSettings(),
         RouteFolders(),
         RoutePlaylists()

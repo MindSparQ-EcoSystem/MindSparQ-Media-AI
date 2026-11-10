@@ -78,7 +78,6 @@ import com.prime.media.R
 import com.prime.media.about.RouteAboutUs
 import com.prime.media.common.AdaptiveLargeTopAppBar
 import com.prime.media.common.AppConfig
-import com.prime.media.common.Banner
 import com.prime.media.common.LocalSystemFacade
 import com.prime.media.common.Regular
 import com.prime.media.common.Route
@@ -405,14 +404,6 @@ object RouteLibrary : Route {
                             )
                         }
 
-                        // Ad
-                        if (!facade.isAdFree)
-                            item {
-                            Banner(
-                                modifier = ModifierLinePadding,
-                                key = "Banner_1"
-                            )
-                        }
                         // Newly Added
                         item {
                             LibraryHeader(
