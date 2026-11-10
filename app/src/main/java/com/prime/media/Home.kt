@@ -56,6 +56,7 @@ import androidx.navigation.compose.dialog
 import com.prime.media.about.AboutUs
 import com.prime.media.about.RouteAboutUs
 import com.prime.media.common.LocalSystemFacade
+import com.prime.media.common.MediaPlaybackHistoryStore
 import com.prime.media.common.MorphingCapsuleNavBar
 import com.prime.media.common.NavItem
 import com.prime.media.common.Regular
@@ -545,6 +546,16 @@ fun App(
     }
     // The navHost
     val state by PlaybackController.collectNowPlayingAsState()
+
+    // Continuously save and track playback progress for Recent Viewed indication
+    LaunchedEffect(state.uri, state.position, state.playing) {
+        val uri = state.uri
+        val pos = state.position
+        val dur = state.duration
+        if (state.hasActiveMedia && uri != null && pos > 2_000L && dur > 0L) {
+            MediaPlaybackHistoryStore.recordProgress(activity, uri, pos, dur)
+        }
+    }
     val content = @Composable {
         NavigationSuiteScaffold(
             vertical = portrait,

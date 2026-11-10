@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -234,6 +235,7 @@ fun ViewOptionsButton(
             border = BorderStroke(1.dp, buttonBorder),
             elevation = 2.dp,
             modifier = Modifier
+                .size(36.dp)
                 .clip(CircleShape)
                 .semantics {
                     role = Role.Button
@@ -277,29 +279,15 @@ fun ViewOptionsButton(
                     }
                 }
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
                     imageVector = currentMode.icon,
-                    contentDescription = null,
+                    contentDescription = "View Options",
                     tint = colors.accent,
-                    modifier = Modifier.size(17.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "View Options",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = colors.onBackground
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Outlined.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = colors.onBackground.copy(alpha = 0.6f),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }

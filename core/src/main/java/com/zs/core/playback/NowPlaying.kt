@@ -136,6 +136,8 @@ value class NowPlaying(private val value: Intent) {
         get() = value.getFloatExtra(EXTRA_SPEED, 1f)
     val repeatMode
         get() = value.getIntExtra(EXTRA_REPEAT_MODE, Player.REPEAT_MODE_ALL)
+    val uri
+        get() = value.getParcelableExtra<Uri?>(EXTRA_URI)
     val hasActiveMedia
         get() = value.getParcelableExtra<Uri?>(EXTRA_URI) != null
 

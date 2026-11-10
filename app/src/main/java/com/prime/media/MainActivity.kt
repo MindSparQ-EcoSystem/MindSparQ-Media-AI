@@ -46,6 +46,7 @@ import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallRequest
 import com.prime.media.common.AppConfig
+import com.prime.media.common.MediaPlaybackHistoryStore
 import com.prime.media.common.MediaFile
 import com.prime.media.common.Registry
 import com.prime.media.common.SystemFacade
@@ -497,6 +498,7 @@ class MainActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MediaPlaybackHistoryStore.init(this)
         // The app has started from scratch if savedInstanceState is null.
         // This is determined by checking if savedInstanceState is null.
         val isColdStart =

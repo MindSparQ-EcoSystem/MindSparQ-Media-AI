@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import com.prime.media.R
 import com.prime.media.common.Filter
 import com.prime.media.common.Mapped
+import com.prime.media.common.MediaPlaybackHistoryStore
 import com.prime.media.common.menu.Action
 import com.prime.media.common.menu.Action.Companion.invoke
 import com.prime.media.local.videos.VideosViewState
@@ -269,6 +270,8 @@ class VideosViewModel(
 
     override fun play(video: Video) {
         viewModelScope.launch() {
+            val progress = MediaPlaybackHistoryStore.getProgress(video.contentUri)
+            val startPos = if (progress != null && progress.isRecentlyViewed) progress.position else 0L
             val count = controller.setMediaFiles(
                 listOf(
                     MediaFile(
@@ -278,7 +281,8 @@ class VideosViewModel(
                         video.contentUri,
                         video.mimeType
                     )
-                )
+                ),
+                position = startPos
             )
             if (count == 0)
                 showPlatformToast(R.string.msg_unknown_error)
@@ -288,6 +292,8 @@ class VideosViewModel(
 
     override fun playAudio(audio: Audio) {
         viewModelScope.launch {
+            val progress = MediaPlaybackHistoryStore.getProgress(audio.uri)
+            val startPos = if (progress != null && progress.isRecentlyViewed) progress.position else 0L
             val count = controller.setMediaFiles(
                 listOf(
                     MediaFile(
@@ -297,7 +303,8 @@ class VideosViewModel(
                         audio.artworkUri,
                         audio.mimeType
                     )
-                )
+                ),
+                position = startPos
             )
             if (count == 0)
                 showPlatformToast(R.string.msg_unknown_error)

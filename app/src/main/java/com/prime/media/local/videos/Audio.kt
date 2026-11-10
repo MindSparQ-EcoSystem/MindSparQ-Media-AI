@@ -9,6 +9,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,10 +32,13 @@ import androidx.compose.material.ContentAlpha
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.LocalContentColor
+import androidx.compose.material.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.MusicNote
+import com.prime.media.common.MediaPlaybackHistoryStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,7 +147,11 @@ fun AudioItem(
     thumbnailSize: DpSize = DpSize(56.dp, 56.dp),
     verticalPadding: Dp = CP.medium
 ) {
+    val historyState by MediaPlaybackHistoryStore.rememberHistoryState()
+    val progress = historyState[value.uri.toString()]
+    val isRecentlyViewed = progress?.isRecentlyViewed == true
     val colors = AppTheme.colors
+    val isLight = colors.isLight
     val context = LocalContext.current
     val formatTag = remember(value.id) { getAudioFormatBadge(value) }
     val displayArtist = if (value.artist == MediaProvider.UNKNOWN_STRING || value.artist.isBlank()) null else value.artist
@@ -191,6 +200,20 @@ fun AudioItem(
         },
         modifier = Modifier
             .clip(AppTheme.shapes.small)
+            .then(
+                if (isRecentlyViewed) {
+                    Modifier
+                        .background(
+                            if (isLight) Color(0xFFF3EDFC) else Color(0xFF261D42),
+                            AppTheme.shapes.small
+                        )
+                        .border(
+                            BorderStroke(1.dp, colors.accent.copy(alpha = 0.65f)),
+                            AppTheme.shapes.small
+                        )
+                        .padding(horizontal = 6.dp)
+                } else Modifier
+            )
             .clickable { onAction(null, value) }
             .then(modifier),
         padding = PaddingValues(horizontal = 0.dp, vertical = verticalPadding),
@@ -204,6 +227,42 @@ fun AudioItem(
                     audio = value,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                // Recent Viewed badge & progress overlay
+                if (isRecentlyViewed) {
+                    Surface(
+                        shape = RoundedCornerShape(3.dp),
+                        color = colors.accent,
+                        modifier = Modifier
+                            .padding(start = 2.dp, top = 2.dp)
+                            .align(Alignment.TopStart)
+                    ) {
+                        Text(
+                            text = "Recent",
+                            color = Color.White,
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 3.dp, vertical = 0.5.dp)
+                        )
+                    }
+
+                    // Progress bar
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(Color.Black.copy(0.45f))
+                            .align(Alignment.BottomCenter)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress.fraction)
+                                .fillMaxHeight()
+                                .background(colors.accent)
+                        )
+                    }
+                }
+
                 if (thumbnailSize.height >= 48.dp) {
                     Label(
                         " ${android.text.format.DateUtils.formatElapsedTime(value.duration.toLong() / 1000)} ",
@@ -264,18 +323,26 @@ fun AudioGridCard(
     modifier: Modifier = Modifier,
     thumbnailHeight: Dp = 110.dp
 ) {
+    val historyState by MediaPlaybackHistoryStore.rememberHistoryState()
+    val progress = historyState[value.uri.toString()]
+    val isRecentlyViewed = progress?.isRecentlyViewed == true
     val colors = AppTheme.colors
+    val isLight = colors.isLight
     val context = LocalContext.current
     val formatTag = remember(value.id) { getAudioFormatBadge(value) }
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        backgroundColor = if (colors.isLight) colors.background(1.dp) else Color(0xFF1C1530),
+        backgroundColor = if (isRecentlyViewed) {
+            if (isLight) Color(0xFFF3EDFC) else Color(0xFF261D42)
+        } else {
+            if (isLight) colors.background(1.dp) else Color(0xFF1C1530)
+        },
         border = BorderStroke(
-            1.dp,
-            if (colors.isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.2f)
+            if (isRecentlyViewed) 1.5.dp else 1.dp,
+            if (isRecentlyViewed) colors.accent else if (isLight) colors.onBackground.copy(alpha = 0.08f) else colors.accent.copy(alpha = 0.2f)
         ),
-        elevation = 2.dp,
+        elevation = if (isRecentlyViewed) 4.dp else 2.dp,
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable { onAction(null, value) }
@@ -290,18 +357,64 @@ fun AudioGridCard(
                     audio = value,
                     modifier = Modifier.fillMaxSize()
                 )
-                // Format Badge (Top Left)
-                Label(
-                    text = " $formatTag ",
-                    modifier = Modifier
-                        .padding(start = 6.dp, top = 6.dp)
-                        .background(colors.accent.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                        .align(Alignment.TopStart),
-                    color = Color.White,
-                    style = AppTheme.typography.caption2.copy(fontSize = 9.sp),
-                    fontWeight = FontWeight.Bold
-                )
+                // If recently viewed, show Recent Viewed tag on top left
+                if (isRecentlyViewed) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = colors.accent,
+                        modifier = Modifier
+                            .padding(start = 6.dp, top = 6.dp)
+                            .align(Alignment.TopStart)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.History,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(10.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "Recent Viewed",
+                                color = Color.White,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Progress bar line
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.5.dp)
+                            .background(Color.Black.copy(0.5f))
+                            .align(Alignment.BottomCenter)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress.fraction)
+                                .fillMaxHeight()
+                                .background(colors.accent)
+                        )
+                    }
+                } else {
+                    // Format Badge (Top Left)
+                    Label(
+                        text = " $formatTag ",
+                        modifier = Modifier
+                            .padding(start = 6.dp, top = 6.dp)
+                            .background(colors.accent.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .align(Alignment.TopStart),
+                        color = Color.White,
+                        style = AppTheme.typography.caption2.copy(fontSize = 9.sp),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 // Duration Badge (Bottom Right)
                 Label(
                     " ${android.text.format.DateUtils.formatElapsedTime(value.duration.toLong() / 1000)} ",
