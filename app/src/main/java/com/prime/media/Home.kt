@@ -27,6 +27,7 @@ import androidx.compose.material.NavigationRail
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Weekend
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.runtime.Composable
@@ -411,10 +412,10 @@ private fun NavigationBar(
             colors = colors
         )
 
-        // Cinema Videos
+        // Audio & Video Library
         NavItem(
-            label = { Label(text = textResource(R.string.videos)) },
-            icon = { Icon(imageVector = Icons.Outlined.VideoLibrary, contentDescription = null) },
+            label = { Label(text = textResource(R.string.audio_and_video)) },
+            icon = { Icon(imageVector = Icons.Outlined.PermMedia, contentDescription = "Audio & Video") },
             checked = route == RouteVideos(),
             onClick = { navController.toRoute(RouteVideos()); facade.initiateReviewFlow() },
             typeRail = typeRail,

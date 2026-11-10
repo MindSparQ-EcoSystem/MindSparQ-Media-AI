@@ -34,10 +34,12 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.ripple
@@ -85,10 +87,10 @@ data class CapsuleNavItem(
 @Composable
 fun rememberDefaultCapsuleNavItems(): List<CapsuleNavItem> {
     val homeTitle = stringResource(R.string.home)
-    val videosTitle = stringResource(R.string.videos)
+    val mediaLibraryTitle = stringResource(R.string.audio_and_video)
     val settingsTitle = stringResource(R.string.settings)
 
-    return remember(homeTitle, videosTitle, settingsTitle) {
+    return remember(homeTitle, mediaLibraryTitle, settingsTitle) {
         listOf(
             CapsuleNavItem(
                 route = RouteLibrary(),
@@ -106,9 +108,9 @@ fun rememberDefaultCapsuleNavItems(): List<CapsuleNavItem> {
             ),
             CapsuleNavItem(
                 route = RouteVideos(),
-                title = videosTitle,
-                icon = Icons.Outlined.VideoLibrary,
-                selectedIcon = Icons.Filled.VideoLibrary
+                title = mediaLibraryTitle,
+                icon = Icons.Outlined.PermMedia,
+                selectedIcon = Icons.Filled.PermMedia
             ),
             CapsuleNavItem(
                 route = RouteSoundStudio(),

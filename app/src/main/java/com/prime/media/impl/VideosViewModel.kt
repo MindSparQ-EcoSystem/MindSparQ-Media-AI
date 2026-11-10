@@ -46,6 +46,7 @@ import com.primex.core.Rose
 import com.primex.core.runCatching
 import com.zs.core.playback.MediaFile
 import com.zs.core.playback.PlaybackController
+import com.zs.core.store.Audio
 import com.zs.core.store.MediaProvider
 import com.zs.core.store.Video
 import com.zs.core.util.PathUtils
@@ -68,7 +69,10 @@ import java.util.Locale
 private const val TAG = "VideosViewModel"
 
 private val Video.firstTitleChar
-    inline get() = name.uppercase(Locale.ROOT)[0].toString()
+    inline get() = name.uppercase(Locale.ROOT).firstOrNull()?.toString() ?: "#"
+
+private val Audio.firstTitleChar
+    inline get() = name.uppercase(Locale.ROOT).firstOrNull()?.toString() ?: "#"
 
 private val ORDER_BY_TITLE = Action(R.string.title, id = MediaStore.Video.Media.TITLE)
 private val ORDER_BY_NONE = Action(R.string.none, id = MediaStore.Video.DEFAULT_SORT_ORDER)
@@ -153,11 +157,81 @@ class VideosViewModel(
         }
     }
 
+    override fun deleteAudio(activity: Activity, audio: Audio) {
+        viewModelScope.launch {
+            val result = runCatching(TAG) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                    return@runCatching provider.trash(activity, audio.id)
+                val action = showToast(
+                    message = R.string.msg_files_deletion_confirm,
+                    action = R.string.delete,
+                    icon = Icons.Outlined.NearbyError,
+                    accent = androidx.compose.ui.graphics.Color.Rose,
+                    priority = Toast.PRIORITY_HIGH
+                )
+                if (action == Toast.ACTION_PERFORMED)
+                    return@runCatching provider.delete(audio.id)
+                -3
+            }
+            if (result == null || result == 0 || result == -1)
+                showToast(R.string.msg_files_delete_unknown_error)
+        }
+    }
+
+    override fun shareAudio(activity: Activity, audio: Audio) {
+        viewModelScope.launch {
+            val intent = Intent().apply {
+                val uri = arrayListOf(audio.uri)
+                action = Intent.ACTION_SEND_MULTIPLE
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                type = audio.mimeType
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(audio.mimeType))
+            }
+            try {
+                activity.startActivity(Intent.createChooser(intent, "Sharing Files"))
+            } catch (e: Exception) {
+                showToast(R.string.msg_error_sharing_files)
+                Log.d(TAG, "shareAudio: ${e.message}")
+            }
+        }
+    }
+
     override fun filter(ascending: Boolean, order: Action) {
         if (order == this.order.second && this.order.first == ascending)
             return
         this.order = ascending to order
     }
+
+    override val audioData: StateFlow<Mapped<Audio>?> = combine(
+        snapshotFlow(query::raw).onStart { emit(null) }.drop(1).debounce(300L),
+        snapshotFlow(::order),
+        transform = { query, filter -> Triple(query, filter.first, filter.second) }
+    ).flatMapLatest { (query, filter, order) ->
+        provider.observer(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI).map {
+            val audios = provider.fetchAudioFiles(query, order.id, filter)
+            val result = when (order) {
+                ORDER_BY_TITLE -> audios.groupBy { it.firstTitleChar }
+                ORDER_BY_FOLDER -> audios.groupBy { with(PathUtils) { name(parent(it.path)) } }
+                ORDER_BY_DATE_MODIFIED -> audios.groupBy {
+                    DateUtils.getRelativeTimeSpanString(
+                        it.dateModified,
+                        System.currentTimeMillis(),
+                        DateUtils.MINUTE_IN_MILLIS,
+                        DateUtils.FORMAT_ABBREV_RELATIVE
+                    )
+                }
+                else -> audios.groupBy { "" }
+            }
+            result as Mapped<Audio>
+        }
+    }
+        .catch {
+            val report = report(it.message ?: getText(R.string.msg_unknown_error))
+            if (report == Toast.ACTION_PERFORMED)
+                Log.e("VideosViewModel", "Audio Error", it)
+        }
+        .stateIn(viewModelScope, WhileSubscribed(), null)
 
     override val data: StateFlow<Mapped<Video>?> = combine(
         snapshotFlow(query::raw).onStart { emit(null) }.drop(1).debounce(300L),
@@ -203,6 +277,25 @@ class VideosViewModel(
                         getText(R.string.unknown).toString(),
                         video.contentUri,
                         video.mimeType
+                    )
+                )
+            )
+            if (count == 0)
+                showPlatformToast(R.string.msg_unknown_error)
+            controller.play()
+        }
+    }
+
+    override fun playAudio(audio: Audio) {
+        viewModelScope.launch {
+            val count = controller.setMediaFiles(
+                listOf(
+                    MediaFile(
+                        audio.uri,
+                        audio.name,
+                        audio.artist,
+                        audio.artworkUri,
+                        audio.mimeType
                     )
                 )
             )

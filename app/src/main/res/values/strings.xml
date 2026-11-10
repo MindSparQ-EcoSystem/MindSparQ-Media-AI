@@ -92,6 +92,9 @@
     <string name="publisher">Publisher</string>
     <string name="start">Start</string>
     <string name="videos">Videos</string>
+    <string name="audio_and_video">Audio &amp; Video</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
     <string name="allow">Allow</string>
 
     <!--A plural represents how many items are there-->

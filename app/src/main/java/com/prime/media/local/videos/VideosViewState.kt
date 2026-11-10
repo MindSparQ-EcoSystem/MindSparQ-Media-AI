@@ -29,56 +29,58 @@ import com.prime.media.common.Filter
 import com.prime.media.common.Mapped
 import com.prime.media.common.Route
 import com.prime.media.common.menu.Action
+import com.zs.core.store.Audio
 import com.zs.core.store.Video
 import kotlinx.coroutines.flow.StateFlow
 
 object RouteVideos : Route
 
 /**
- * Represents the view state for the Videos screen.
+ * Represents the view state for the Audio & Video Library screen.
  *
  * @property data The state flow containing mapped video data.
- * @property query The current text field state for filtering videos.
- * @property order The current filter applied to the video list.
+ * @property audioData The state flow containing mapped audio data.
+ * @property query The current text field state for filtering media.
+ * @property order The current filter applied to the media list.
  * @property actions The list of available actions that can be performed.
- * @property orders The list of possible orderings for the video list.
+ * @property orders The list of possible orderings for the media list.
  */
 interface VideosViewState {
 
     companion object {
         val ACTION_RENAME = Action(R.string.rename, Icons.Outlined.Edit)
-        val ACTION_DELETE = Action(R.string.delete,Icons.Outlined.Delete)
-        val ACTION_SHARE = Action(R.string.share,  Icons.Outlined.Share)
+        val ACTION_DELETE = Action(R.string.delete, Icons.Outlined.Delete)
+        val ACTION_SHARE = Action(R.string.share, Icons.Outlined.Share)
     }
 
     val data: StateFlow<Mapped<Video>?>
+    val audioData: StateFlow<Mapped<Audio>?>
     val query: TextFieldState
     val order: Filter
     val actions: List<Action>
     val orders: List<Action>
 
     /**
-     * Filters the video list based on the given ascending flag and order action.
+     * Filters the media list based on the given ascending flag and order action.
      *
-     * @param ascending Whether the videos should be ordered in ascending order.
+     * @param ascending Whether the media should be ordered in ascending order.
      * @param order The action representing the order to apply.
      */
     fun filter(ascending: Boolean = this.order.first, order: Action = this.order.second)
 
-    /**
-     *
-     */
     fun delete(activity: Activity, video: Video)
+    fun deleteAudio(activity: Activity, audio: Audio)
 
-    /**
-     *
-     */
     fun share(activity: Activity, file: Video)
+    fun shareAudio(activity: Activity, audio: Audio)
 
     /**
      * Plays the specified video.
-     *
-     * @param video The video to be played.
      */
     fun play(video: Video)
+
+    /**
+     * Plays the specified audio.
+     */
+    fun playAudio(audio: Audio)
 }

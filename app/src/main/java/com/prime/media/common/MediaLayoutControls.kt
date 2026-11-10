@@ -154,9 +154,12 @@ enum class MediaViewMode(
 object MediaLayoutPreferences {
     private const val PREFS_NAME = "mindsparq_media_layout_prefs"
     private const val KEY_VIEW_MODE_STR = "key_media_view_mode"
+    private const val KEY_ACTIVE_TAB = "key_media_library_active_tab"
 
     @Volatile
     private var _cachedMode: MediaViewMode? = null
+    @Volatile
+    private var _cachedTab: Int? = null
 
     var currentMode: MediaViewMode
         get() = _cachedMode ?: MediaViewMode.LIST
@@ -180,6 +183,22 @@ object MediaLayoutPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_VIEW_MODE_STR, mode.name)
+            .apply()
+    }
+
+    fun getPersistedActiveTab(context: Context): Int {
+        if (_cachedTab != null) return _cachedTab!!
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val tab = sp.getInt(KEY_ACTIVE_TAB, 0)
+        _cachedTab = tab
+        return tab
+    }
+
+    fun persistActiveTab(context: Context, tab: Int) {
+        _cachedTab = tab
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_ACTIVE_TAB, tab)
             .apply()
     }
 }
