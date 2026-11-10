@@ -24,24 +24,31 @@ import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.AppBarDefaults
+import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.DropdownMenuItem
@@ -50,12 +57,21 @@ import androidx.compose.material.LocalContentColor
 import androidx.compose.material.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Equalizer
+import androidx.compose.material.icons.outlined.Forward10
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.MoreTime
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -63,14 +79,17 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import com.prime.media.BuildConfig
@@ -132,6 +151,7 @@ object RouteLibrary : Route {
         viewState: LibraryViewState,
         behavior: TopAppBarScrollBehavior,
         backdrop: HazeState?,
+        onShowAbout: () -> Unit,
         modifier: Modifier = Modifier,
     ) {
         val navController = LocalNavController.current
@@ -169,8 +189,8 @@ object RouteLibrary : Route {
             navigationIcon = {
                 IconButton(
                     Icons.Default.Info,
-                    onClick = { facade.initiateReviewFlow(); navController.navigate(RouteAboutUs()) },
-                    contentDescription = null
+                    onClick = onShowAbout,
+                    contentDescription = "About MindSparQ"
                 )
             },
             background = {
@@ -280,6 +300,13 @@ object RouteLibrary : Route {
         val inAppNavBarInsets = WindowInsets.contentInsets
         val surface = if (AppConfig.isBackgroundBlurEnabled) rememberHazeState() else null
         val topAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+        var showAboutDialog by remember { mutableStateOf(false) }
+
+        if (showAboutDialog) {
+            AboutMindSparQDialog(onDismissRequest = { showAboutDialog = false })
+        }
+
         TwoPane(
             spacing = CP.normal,
             strategy = strategy,
@@ -288,7 +315,8 @@ object RouteLibrary : Route {
                     immersive = strategy is SinglePaneStrategy,
                     viewState = viewState,
                     behavior = topAppBarScrollBehavior,
-                    backdrop = surface
+                    backdrop = surface,
+                    onShowAbout = { showAboutDialog = true }
                 )
             },
             secondary = {
@@ -420,6 +448,131 @@ object RouteLibrary : Route {
                     }
                 )
             }
+        )
+    }
+}
+
+/**
+ * Crash-free, Apple-inspired About & Features Dialog for MindSparQ Media AI.
+ */
+@Composable
+private fun AboutMindSparQDialog(
+    onDismissRequest: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val isLight = colors.isLight
+
+    Dialog(onDismissRequest = onDismissRequest) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = if (isLight) Color.White else Color(0xFF1E1735),
+            border = BorderStroke(1.dp, if (isLight) Color(0xFFECE6FB) else Color(0xFF2E2452)),
+            elevation = 16.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Glowing Emblem
+                Surface(
+                    shape = CircleShape,
+                    color = colors.accent.copy(alpha = 0.15f),
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GraphicEq,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "MindSparQ Media AI",
+                    style = AppTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME} • Professional Edition",
+                    style = AppTheme.typography.caption,
+                    color = colors.accent,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isLight) Color(0xFFF7F5FC) else Color(0xFF151026),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AboutFeatureRow(icon = Icons.Outlined.Equalizer, text = "10-Band Studio Equalizer & DSP")
+                        AboutFeatureRow(icon = Icons.Outlined.GraphicEq, text = "Real-Time Spectrum Visualizer")
+                        AboutFeatureRow(icon = Icons.Outlined.PermMedia, text = "Unified Audio & Video Library")
+                        AboutFeatureRow(icon = Icons.Outlined.Forward10, text = "Seek ±10s Controls & Media Session")
+                        AboutFeatureRow(icon = Icons.Outlined.Notifications, text = "Persistent Notification Playback")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Button(
+                    onClick = onDismissRequest,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        backgroundColor = colors.accent,
+                        contentColor = colors.onAccent
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Text(
+                        text = "Close",
+                        fontWeight = FontWeight.SemiBold,
+                        style = AppTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutFeatureRow(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AppTheme.colors.accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = text,
+            style = AppTheme.typography.caption,
+            color = AppTheme.colors.onBackground
         )
     }
 }

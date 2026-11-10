@@ -199,17 +199,6 @@ fun SoundStudio(viewModel: SoundStudioViewModel) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        NotificationControlsSection(
-            preferences = notificationPreferences,
-            onPreferencesChange = updateNotificationPreferences,
-            notificationPermissionGranted = notificationPermissionGranted,
-            onRequestNotificationPermission = {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         // Real-Time Audio Spectrum Visualizer
         AudioSpectrumCard(fft = state.visualizerFft, isEnabled = state.isEnabled)
 
@@ -239,6 +228,18 @@ fun SoundStudio(viewModel: SoundStudioViewModel) {
             onBassBoostChange = { viewModel.setBassBoost(it) },
             onLoudnessChange = { viewModel.setLoudness(it) },
             onLimiterToggle = { viewModel.setLimiterEnabled(it) }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Notification Controls Section (Positioned at the end)
+        NotificationControlsSection(
+            preferences = notificationPreferences,
+            onPreferencesChange = updateNotificationPreferences,
+            notificationPermissionGranted = notificationPermissionGranted,
+            onRequestNotificationPermission = {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         )
 
         // Protect against bottom navigation bar overlap

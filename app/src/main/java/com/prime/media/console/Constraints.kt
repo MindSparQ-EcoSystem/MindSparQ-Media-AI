@@ -54,6 +54,8 @@ abstract class Constraints(val titleTextSize: Int) {
     protected val REPEAT_MODE = ConstrainedLayoutReference(RouteConsole.ID_BTN_REPEAT_MODE)
     protected val SKIP_PREVIOUS = ConstrainedLayoutReference(RouteConsole.ID_BTN_SKIP_PREVIOUS)
     protected val PLAY_PAUSE = ConstrainedLayoutReference(RouteConsole.ID_BTN_PLAY_PAUSE)
+    protected val FAST_REWIND = ConstrainedLayoutReference(RouteConsole.ID_BTN_FAST_REWIND)
+    protected val FAST_FORWARD = ConstrainedLayoutReference(RouteConsole.ID_BTN_FAST_FORWARD)
     protected val SKIP_TO_NEXT = ConstrainedLayoutReference(RouteConsole.ID_BTN_SKIP_TO_NEXT)
     protected val SEEK_BAR = ConstrainedLayoutReference(RouteConsole.ID_SEEK_BAR)
     protected val VIDEO_SURFACE = ConstrainedLayoutReference(RouteConsole.ID_VIDEO_SURFACE)
@@ -92,7 +94,9 @@ abstract class Constraints(val titleTextSize: Int) {
         if (hideAll || !except.contains(RouteConsole.ID_SHUFFLE)) hide(SHUFFLE)
         if (hideAll || !except.contains(RouteConsole.ID_BTN_REPEAT_MODE)) hide(REPEAT_MODE)
         if (hideAll || !except.contains(RouteConsole.ID_BTN_SKIP_PREVIOUS)) hide(SKIP_PREVIOUS)
+        if (hideAll || !except.contains(RouteConsole.ID_BTN_FAST_REWIND)) hide(FAST_REWIND)
         if (hideAll || !except.contains(RouteConsole.ID_BTN_PLAY_PAUSE)) hide(PLAY_PAUSE)
+        if (hideAll || !except.contains(RouteConsole.ID_BTN_FAST_FORWARD)) hide(FAST_FORWARD)
         if (hideAll || !except.contains(RouteConsole.ID_BTN_SKIP_TO_NEXT)) hide(SKIP_TO_NEXT)
         if (hideAll || !except.contains(RouteConsole.ID_SEEK_BAR)) hide(SEEK_BAR)
         if (hideAll || !except.contains(RouteConsole.ID_SCRIM)) hide(SCRIM)
@@ -269,7 +273,7 @@ private fun SmallAudio(insets: DpRect) = object : Constraints(44) {
 
         // Controls
         val controls = horizontal(
-            SHUFFLE, SKIP_PREVIOUS, PLAY_PAUSE, SKIP_TO_NEXT, REPEAT_MODE,
+            SHUFFLE, SKIP_PREVIOUS, FAST_REWIND, PLAY_PAUSE, FAST_FORWARD, SKIP_TO_NEXT, REPEAT_MODE,
             alignBy = PLAY_PAUSE,
             constrainBlock = {
                 linkTo(ARTWORK.start, COLLAPSE.end)
@@ -320,7 +324,7 @@ private fun PortraitAudio(insets: DpRect) = object : Constraints(44) {
 
         // Controls
         val controls = horizontal(
-            SHUFFLE, SKIP_PREVIOUS, PLAY_PAUSE, SKIP_TO_NEXT, REPEAT_MODE,
+            SHUFFLE, SKIP_PREVIOUS, FAST_REWIND, PLAY_PAUSE, FAST_FORWARD, SKIP_TO_NEXT, REPEAT_MODE,
             alignBy = PLAY_PAUSE,
             constrainBlock = {
                 linkTo(TITLE.start, COLLAPSE.end)
@@ -452,7 +456,7 @@ private fun LandscapeAudio(insets: DpRect) = object : Constraints(44) {
 
         // Controls
         val controls = horizontal(
-            SHUFFLE, SKIP_PREVIOUS, PLAY_PAUSE, SKIP_TO_NEXT, REPEAT_MODE,
+            SHUFFLE, SKIP_PREVIOUS, FAST_REWIND, PLAY_PAUSE, FAST_FORWARD, SKIP_TO_NEXT, REPEAT_MODE,
             alignBy = PLAY_PAUSE,
             chainStyle = ChainStyle.Packed(0f),
             constrainBlock = {
@@ -492,7 +496,7 @@ private fun LargeAudio(insets: DpRect) = object : Constraints(44) {
 
         // Controls
         val controls = horizontal(
-            SHUFFLE, SKIP_PREVIOUS, PLAY_PAUSE, SKIP_TO_NEXT, REPEAT_MODE,
+            SHUFFLE, SKIP_PREVIOUS, FAST_REWIND, PLAY_PAUSE, FAST_FORWARD, SKIP_TO_NEXT, REPEAT_MODE,
             alignBy = PLAY_PAUSE,
             constrainBlock = {
                 linkTo(TITLE.end, COLLAPSE.end, startMargin = CP.normal)

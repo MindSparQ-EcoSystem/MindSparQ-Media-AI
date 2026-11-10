@@ -27,20 +27,27 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -53,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FitScreen
+import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardDoubleArrowLeft
@@ -62,6 +70,7 @@ import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.Queue
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.ScreenLockRotation
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Timer10
@@ -78,6 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -152,7 +162,9 @@ object RouteConsole : Route {
     const val ID_SHUFFLE = "_shuffle"
     const val ID_BTN_REPEAT_MODE = "_btn_repeat_mode"
     const val ID_BTN_SKIP_PREVIOUS = "_btn_skip_previous"
+    const val ID_BTN_FAST_REWIND = "_fast_rewind"
     const val ID_BTN_PLAY_PAUSE = "_play_pause"
+    const val ID_BTN_FAST_FORWARD = "_fast_forward"
     const val ID_BTN_SKIP_TO_NEXT = "_skip_next"
     const val ID_SEEK_BAR = "_seek_bar"
     const val ID_VIDEO_SURFACE = "_video_surface"
@@ -471,6 +483,24 @@ object RouteConsole : Route {
                 modifier = Modifier.key(ID_BTN_SKIP_PREVIOUS)
             )
 
+            // Fast Rewind (-10s)
+            com.primex.material2.IconButton(
+                onClick = { viewState.seekBy(-10_000L) },
+                imageVector = Icons.Outlined.Replay10,
+                contentDescription = "Rewind 10s",
+                enabled = enabled,
+                modifier = Modifier.key(ID_BTN_FAST_REWIND)
+            )
+
+            // Fast Forward (+10s)
+            com.primex.material2.IconButton(
+                onClick = { viewState.seekBy(10_000L) },
+                imageVector = Icons.Outlined.Forward10,
+                contentDescription = "Fast Forward 10s",
+                enabled = enabled,
+                modifier = Modifier.key(ID_BTN_FAST_FORWARD)
+            )
+
             // Repeat Mode
             IconButton(
                 onClick = viewState::cycleRepeatMode,
@@ -654,13 +684,31 @@ object RouteConsole : Route {
                 val elevated by preference(Registry.ARTWORK_ELEVATED)
                 val shapeKey by preference(Registry.ARTWORK_SHAPE_KEY)
                 val shape = Registry.mapKeyToShape(shapeKey)
-                Artwork(
-                    uri = state.artwork,
+                val studioState by (viewState.audioEngineState ?: MutableStateFlow(null)).collectAsState()
+                val fft = studioState?.visualizerFft ?: FloatArray(16) { 0f }
+                val isDspActive = studioState?.isEnabled ?: true
+
+                Box(
                     modifier = Modifier.key(ID_ARTWORK),
-                    border = if (bordered) 0.5.dp else 0.dp,
-                    shape = shape,
-                    shadow = if (elevated) 12.dp else 0.dp
-                )
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Artwork(
+                        uri = state.artwork,
+                        modifier = Modifier.fillMaxSize(),
+                        border = if (bordered) 0.5.dp else 0.dp,
+                        shape = shape,
+                        shadow = if (elevated) 12.dp else 0.dp
+                    )
+                    // Real-Time Audio Spectrum Visualizer
+                    ConsoleSpectrumVisualizer(
+                        fft = fft,
+                        isPlaying = state.playing && isDspActive,
+                        accentColor = accent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(shape)
+                    )
+                }
             }
         }
 
@@ -833,6 +881,64 @@ object RouteConsole : Route {
                 }
                 viewState.sleepAt(mills)
                 showViewOf = SHOW_NONE
+            }
+        }
+    }
+}
+
+/**
+ * Real-time audio spectrum visualizer overlay for the music player console.
+ * Renders 16 responsive animated gradient bars synchronized with the audio engine FFT.
+ */
+@Composable
+fun ConsoleSpectrumVisualizer(
+    fft: FloatArray,
+    isPlaying: Boolean,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.5f),
+                        Color.Black.copy(alpha = 0.85f)
+                    )
+                )
+            )
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            fft.forEachIndexed { index, magnitude ->
+                val animatedHeight by animateFloatAsState(
+                    targetValue = if (isPlaying) magnitude.coerceIn(0.08f, 1f) else 0.08f,
+                    animationSpec = tween(durationMillis = 80),
+                    label = "console_fft_$index"
+                )
+                Box(
+                    modifier = Modifier
+                        .width(7.dp)
+                        .fillMaxHeight(animatedHeight)
+                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    accentColor,
+                                    Color.Cyan.copy(alpha = 0.85f),
+                                    accentColor.copy(alpha = 0.4f)
+                                )
+                            )
+                        )
+                )
             }
         }
     }

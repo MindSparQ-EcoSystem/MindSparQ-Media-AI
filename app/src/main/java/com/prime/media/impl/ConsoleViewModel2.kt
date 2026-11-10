@@ -35,6 +35,8 @@ import androidx.media3.common.Player
 import com.prime.media.R
 import com.prime.media.console.ConsoleViewState
 import com.prime.media.console.RouteConsole
+import com.prime.media.soundstudio.AudioEngine
+import com.prime.media.soundstudio.SoundStudioState
 import com.primex.core.OrientRed
 import com.zs.core.playback.MediaFile
 import com.zs.core.playback.NowPlaying2
@@ -50,10 +52,27 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-class ConsoleViewModel2(val controller: PlaybackController) : KoinViewModel(), ConsoleViewState {
+class ConsoleViewModel2(
+    val controller: PlaybackController,
+    val audioEngine: AudioEngine
+) : KoinViewModel(), ConsoleViewState {
     override val state: StateFlow<NowPlaying2?> = controller.state
     override var visibility: Int by mutableIntStateOf(RouteConsole.VISIBLE_ALWAYS)
     override val queue: Flow<List<MediaFile>?> = controller.queue
+    override val audioEngineState: StateFlow<SoundStudioState> = audioEngine.state
+
+    init {
+        viewModelScope.launch {
+            controller.state.collect { nowPlaying ->
+                if (nowPlaying != null) {
+                    val sessionId = controller.getAudioSessionId()
+                    if (sessionId > 0) {
+                        audioEngine.attachSession(sessionId)
+                    }
+                }
+            }
+        }
+    }
 
     override var playbackSpeed: Float
         get() = runBlocking { controller.getPlaybackSpeed() }

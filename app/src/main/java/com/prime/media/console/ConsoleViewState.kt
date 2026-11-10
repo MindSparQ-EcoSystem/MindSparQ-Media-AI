@@ -25,6 +25,7 @@ import android.app.Activity
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.media3.common.Player
+import com.prime.media.soundstudio.SoundStudioState
 import com.zs.core.playback.MediaFile
 import com.zs.core.playback.NowPlaying
 import com.zs.core.playback.NowPlaying2
@@ -124,4 +125,6 @@ interface ConsoleViewState: QueueViewState {
     suspend fun getCheckedTrack(type: Int): TrackInfo?
     fun setCheckedTrack(type: Int, info: TrackInfo?)
     fun pause()
+
+    val audioEngineState: StateFlow<SoundStudioState>? get() = null
 }

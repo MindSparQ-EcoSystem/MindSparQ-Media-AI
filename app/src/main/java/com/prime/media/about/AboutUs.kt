@@ -165,22 +165,22 @@ private fun TopAppBar(
             // Feedback
             IconButton(
                 imageVector = Icons.Outlined.AlternateEmail,
-                onClick = { facade.launch(Registry.FeedbackIntent) },
+                onClick = { runCatching { facade.launch(Registry.FeedbackIntent) } },
             )
             // Star on Github
             IconButton(
                 imageVector = Icons.Outlined.DataObject,
-                onClick = { facade.launch(Registry.GithubIntent) },
+                onClick = { runCatching { facade.launch(Registry.GithubIntent) } },
             )
             // Report Bugs on Github.
             IconButton(
                 imageVector = Icons.Outlined.BugReport,
-                onClick = { facade.launch(Registry.GitHubIssuesPage) },
+                onClick = { runCatching { facade.launch(Registry.GitHubIssuesPage) } },
             )
             // Join our telegram channel
             IconButton(
                 imageVector = Icons.Outlined.Textsms,
-                onClick = { facade.launch(Registry.TelegramIntent) },
+                onClick = { runCatching { facade.launch(Registry.TelegramIntent) } },
             )
         }
     )
@@ -240,7 +240,7 @@ private fun GetToKnowUs(
 
                 // Donate
                 Button(
-                    onClick = { facade.initiatePurchaseFlow(BuildConfig.IAP_BUY_ME_COFFEE) },
+                    onClick = { runCatching { facade.initiatePurchaseFlow(BuildConfig.IAP_BUY_ME_COFFEE) } },
                     modifier = buttonModifier,
                     colors = ButtonDefaults.buttonColors(
                         backgroundColor = AppTheme.colors.background(1.dp)
@@ -249,14 +249,10 @@ private fun GetToKnowUs(
                     contentPadding = padding,
                     elevation = null,
                     content = {
-                        IconButton(
+                        Icon(
                             imageVector = Icons.Outlined.Info,
-                            onClick = {
-                                facade.showToast(
-                                    message = R.string.msg_library_buy_me_a_coffee,
-                                    icon = Icons.Outlined.Coffee
-                                )
-                            }
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 6.dp)
                         )
                         Label(text = textResource(R.string.sponsor))
                         Spacer(modifier = Modifier.weight(1f))
@@ -264,21 +260,17 @@ private fun GetToKnowUs(
                 )
 
                 androidx.compose.material.OutlinedButton(
-                    onClick = facade::launchAppStore,
+                    onClick = { runCatching { facade.launchAppStore() } },
                     modifier = buttonModifier,
                     colors = ButtonDefaults.outlinedButtonColors(backgroundColor = Color.Transparent),
                     shape = buttonShape,
                     elevation = null,
                     contentPadding = padding,
                     content = {
-                        IconButton(
+                        Icon(
                             imageVector = Icons.Outlined.Lightbulb,
-                            onClick = {
-                                facade.showToast(
-                                    message = R.string.msg_library_rate_us,
-                                    icon = Icons.Outlined.Coffee
-                                )
-                            }
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 6.dp)
                         )
                         Label(
                             text = textResource(id = R.string.rate_us),
@@ -342,7 +334,6 @@ fun AboutUs() {
             Column(
                 modifier = Modifier
                     .windowInsetsPadding(WindowInsets.contentInsets)
-                    .fadingEdge(scrollState, false)
                     .verticalScroll(scrollState)
                     .thenIf(isMobilePortrait) { navigationBarsPadding() }
                     .padding(DefaultPaddingValues),
