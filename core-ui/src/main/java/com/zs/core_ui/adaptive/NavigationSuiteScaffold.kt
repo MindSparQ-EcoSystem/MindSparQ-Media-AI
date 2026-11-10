@@ -219,16 +219,16 @@ private class VerticalMeasurePolicy(
             val isExpanded = pixelPlaceable.height > against && pixelPlaceable.width > against
             // Calculate the x-coordinate for the pixel:
             // - If expanded, center it horizontally on the screen.
-            // - Otherwise, position it at the start (left edge) of the navigation bar.
-            x = if (isExpanded) width / 2 - pixelPlaceable.width / 2 else 0
+            // - Otherwise, position it at the end (right edge) floating above the navigation bar.
+            x = if (isExpanded) width / 2 - pixelPlaceable.width / 2 else width - pixelPlaceable.width - 20.dp.roundToPx()
             // Calculate the y-coordinate for the pixel:
             // - If expanded, place it above the navigation bar with standard spacing and insets considered.
-            // - Otherwise, position it at the start of the navigation bar with a slight offset (16.dp).
+            // - Otherwise, position it above the navigation bar with a slight offset.
             // - If the navigation bar is not present (navBarPlaceable is null), the pixel will not be drawn.
             y =
                 if (isExpanded) height - navBarPlaceable.height - pixelPlaceable.height - STANDARD_SPACING.roundToPx() - insets
-                // start centre of nav_bar
-                else height - navBarPlaceable.height + 32.dp.roundToPx()
+                // float above nav_bar
+                else height - navBarPlaceable.height - pixelPlaceable.height - 10.dp.roundToPx()
             pixelPlaceable.placeRelative(x, y)
         }
     }

@@ -55,6 +55,7 @@ import androidx.navigation.compose.dialog
 import com.prime.media.about.AboutUs
 import com.prime.media.about.RouteAboutUs
 import com.prime.media.common.LocalSystemFacade
+import com.prime.media.common.MorphingCapsuleNavBar
 import com.prime.media.common.NavItem
 import com.prime.media.common.Regular
 import com.prime.media.common.SystemFacade
@@ -473,39 +474,18 @@ private fun NavigationBar(
             },
         )
 
-        else -> BottomAppBar(
-            windowInsets = WindowInsets.navigationBars,
-            contentColor = contentColor,
-            backgroundColor = Color.Transparent,
-            elevation = 0.dp,
-            contentPadding = if (WindowInsets.areNavigationBarsVisible) NoBottomPaddingBottomNavBar else PaddingBottomNavBar,
-            modifier = Modifier
-                .border(
-                    0.5.dp,
-                    VerticalGradient(
-                        listOf(
-                            if (colors.isLight) colors.background(2.dp) else Color.Gray.copy(0.24f),
-                            Color.Transparent,
-                            Color.Transparent,
-                            Color.Transparent,
-                        )
-                    ),
-                    BottomNavShape
-                )
-                .clip(BottomNavShape)
-                .then(modifier)
-                .heightIn(BOTTOM_NAV_MIN_HEIGHT),
-            content = {
-                // Ensures adequate spacing at the start of the BottomBar to accommodate pixel
-                // composable.
-                if (spacer)
-                Spacer(modifier = Modifier.requiredSize(Glance.MIN_SIZE))
-                Spacer(Modifier.weight(1f))
-                // Display routes at the contre of available space
-                routes()
-                Spacer(modifier = Modifier.weight(1f))
-            }
-        )
+        else -> {
+            val current by navController.current()
+            val facade = LocalSystemFacade.current
+            MorphingCapsuleNavBar(
+                currentRoute = current?.destination?.route,
+                onNavigate = { route ->
+                    navController.toRoute(route)
+                    facade.initiateReviewFlow()
+                },
+                capsuleModifier = modifier
+            )
+        }
     }
 }
 
